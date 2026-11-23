@@ -76,6 +76,37 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/quotation/quotation-report/quotation-report').then((m) => m.QuotationReport),
       },
+      // บันทึกรายจ่ายรายโครงการ + สรุปยอดรายวัน/รายเดือน/รายปี
+      {
+        path: 'expenses',
+        loadComponent: () =>
+          import('./features/expense/expense-summary/expense-summary').then((m) => m.ExpenseSummaryPage),
+      },
+      {
+        path: 'expenses/new',
+        loadComponent: () => import('./features/expense/expense-form/expense-form').then((m) => m.ExpenseForm),
+      },
+      {
+        path: 'expenses/:id/edit',
+        loadComponent: () => import('./features/expense/expense-form/expense-form').then((m) => m.ExpenseForm),
+      },
+      // ภาษีหัก ณ ที่จ่าย — หนังสือรับรอง 50 ทวิ (กรอกตามแบบ ภ.ง.ด.3)
+      {
+        path: 'wht',
+        loadComponent: () => import('./features/wht/wht-list/wht-list').then((m) => m.WhtList),
+      },
+      {
+        path: 'wht/new',
+        loadComponent: () => import('./features/wht/wht-form/wht-form').then((m) => m.WhtForm),
+      },
+      {
+        path: 'wht/:id/edit',
+        loadComponent: () => import('./features/wht/wht-form/wht-form').then((m) => m.WhtForm),
+      },
+      {
+        path: 'wht/:id/report',
+        loadComponent: () => import('./features/wht/wht-report/wht-report').then((m) => m.WhtReport),
+      },
       {
         path: 'settings/quoters',
         loadComponent: () =>

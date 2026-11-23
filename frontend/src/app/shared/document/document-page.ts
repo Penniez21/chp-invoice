@@ -110,6 +110,16 @@ export abstract class DocumentPage {
     this.previewOpen.set(false);
   }
 
+  /**
+   * มือถือ/จอแคบ: เอกสารถูกย่อพอดีจอจนตัวหนังสืออ่านไม่ออก — แตะเอกสารเพื่อเปิดตัวอย่างที่ขนาดจริง 100%
+   * แล้วเลื่อนดูได้ทั้งแนวตั้งแนวนอน (ปุ่ม − / + ในแถบด้านบนปรับขนาดต่อได้) · จอกว้างที่เห็นเต็มขนาดอยู่แล้วไม่ทำอะไร
+   */
+  protected openReadable(): void {
+    if (this.docZoom() >= 1) return;
+    this.zoom.set(1);
+    this.previewOpen.set(true);
+  }
+
   protected fitZoom(): void {
     // เผื่อขอบซ้ายขวาไว้หายใจ — มือถือเผื่อน้อยลง ไม่งั้นกระดาษเหลือนิดเดียว
     const usable = window.innerWidth - (window.innerWidth < 640 ? 32 : 96);

@@ -1,0 +1,341 @@
+<div class="mx-auto max-w-5xl">
+
+  <div class="mb-6 page-head">
+    <h1 class="page-head__title">{{ editingId() ? 'แก้ไขหนังสือรับรองการหักภาษี ณ ที่จ่าย' : 'กรอกแบบฟอร์มภาษีหัก ณ ที่จ่าย' }}</h1>
+    <p class="page-head__sub">กรอกตามแบบ ภ.ง.ด.3 ของกรมสรรพากร — บันทึกแล้วได้หนังสือรับรองการหักภาษี ณ ที่จ่าย (50 ทวิ) พร้อมพิมพ์</p>
+  </div>
+
+  @if (loadingCert()) {
+    <app-spinner label="กำลังโหลดข้อมูล…" />
+  } @else {
+    @if (errorMsg()) {
+      <div class="animate-in mb-5 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <span>⚠</span> {{ errorMsg() }}
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate class="space-y-6">
+
+      <!-- ===== ข้อมูลหนังสือรับรอง ===== -->
+      <section class="card animate-in p-4 sm:p-6">
+        <div class="mb-4 flex items-center gap-2">
+          <span class="grid h-8 w-8 place-items-center rounded-lg bg-primary-soft text-primary-dark">📄</span>
+          <h2 class="text-base font-semibold text-ink">ข้อมูลหนังสือรับรอง</h2>
+        </div>
+        <!-- items-end: ป้ายยาวตัดบรรทัดเมื่อไรช่องกรอกยังเรียงแนวเดียวกัน -->
+        <div class="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div class="block">
+            <span class="lbl">วันที่ออก (พ.ศ.) <span class="text-red-500">*</span></span>
+            <app-date-picker formControlName="issueDate" buddhistEra ariaLabel="วันที่ออกหนังสือรับรอง" />
+          </div>
+          <label class="block">
+            <span class="lbl">ยื่นในแบบ</span>
+            <select formControlName="formType" class="inp">
+              @for (f of formTypes; track f.value) {
+                <option [value]="f.value">({{ f.no }}) {{ f.label }}{{ f.suffix ? ' ' + f.suffix : '' }}</option>
+              }
+            </select>
+          </label>
+          <label class="block">
+            <span class="lbl">ลำดับที่ในแบบ</span>
+            <input formControlName="sequenceNo" class="inp" maxlength="10" placeholder="ไม่ระบุก็ได้" />
+          </label>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="block">
+              <span class="lbl">เล่มที่</span>
+              <input formControlName="bookNo" class="inp" maxlength="20" />
+            </label>
+            <label class="block">
+              <span class="lbl">เลขที่</span>
+              <input formControlName="certNo" class="inp" maxlength="20" />
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== ผู้มีหน้าที่หักภาษี ณ ที่จ่าย (ผู้จ่ายเงิน) ===== -->
+      <section class="card animate-in p-4 sm:p-6">
+        <div class="mb-4 flex items-center gap-2">
+          <span class="grid h-8 w-8 place-items-center rounded-lg bg-primary-soft text-primary-dark">🏢</span>
+          <h2 class="text-base font-semibold text-ink">ผู้มีหน้าที่หักภาษี ณ ที่จ่าย (ผู้จ่ายเงิน)</h2>
+        </div>
+        <div class="space-y-4">
+          @if (payerOptions().length) {
+            <div class="block">
+              <span class="lbl">เลือกจากผู้เสนอราคา / ผู้ออกที่บันทึกไว้</span>
+              <app-combobox [options]="payerOptions()" [value]="pickedPayer()"
+                            placeholder="พิมพ์ค้นหาชื่อ / เลขภาษี…"
+                            emptyText="ไม่พบรายชื่อที่ค้นหา — กรอกเองด้านล่างได้"
+                            (valueChange)="applyPayer($event)" />
+            </div>
+          }
+          <div class="grid gap-4 sm:grid-cols-2">
+            <label class="block">
+              <span class="lbl">ชื่อ <span class="text-red-500">*</span></span>
+              <input formControlName="payerName" class="inp" maxlength="255" />
+              @if (form.controls.payerName.touched && form.controls.payerName.invalid) { <span class="err">กรุณากรอกชื่อผู้มีหน้าที่หักภาษี</span> }
+            </label>
+            <label class="block">
+              <span class="lbl">เลขประจำตัวผู้เสียภาษีอากร (13 หลัก)</span>
+              <input formControlName="payerTaxId" class="inp" appDigitsOnly="13" inputmode="numeric" />
+              @if (form.controls.payerTaxId.touched && form.controls.payerTaxId.invalid) {
+                <span class="err">{{ form.controls.payerTaxId.hasError('taxIdFormat') ? 'ต้องเป็นตัวเลข 13 หลัก' : 'เลขไม่ถูกต้อง — หลักตรวจสอบ (check digit) ไม่ตรง' }}</span>
+              }
+            </label>
+          </div>
+          <app-address-picker formControlName="payerAddress" />
+        </div>
+      </section>
+
+      <!-- ===== รายการผู้เสียภาษีของผู้ถูกหักภาษี (ผู้มีเงินได้) — ช่องตามหน้ากรอก ภ.ง.ด.3 ===== -->
+      <section class="card animate-in p-4 sm:p-6">
+        <div class="mb-4 flex items-center gap-2 border-b border-line pb-3">
+          <span class="grid h-8 w-8 place-items-center rounded-lg bg-secondary-soft text-secondary-dark">👤</span>
+          <h2 class="text-base font-semibold text-primary-dark">รายการผู้เสียภาษีของผู้ถูกหักภาษี (ผู้มีเงินได้)</h2>
+        </div>
+        <div class="space-y-4">
+          @if (payeeOptions().length) {
+            <div class="block">
+              <span class="lbl">เลือกจากผู้ถูกหักภาษีที่เคยออกหนังสือรับรองให้</span>
+              <app-combobox [options]="payeeOptions()" [value]="pickedPayee()"
+                            placeholder="พิมพ์ค้นหาชื่อ / เลขประจำตัวผู้เสียภาษี…"
+                            emptyText="ไม่พบรายชื่อที่ค้นหา — กรอกเองด้านล่างได้"
+                            (valueChange)="applyPayee($event)" />
+            </div>
+          }
+
+          <div class="grid gap-4 sm:grid-cols-3">
+            <label class="block">
+              <span class="lbl">เลขประจำตัวผู้เสียภาษีอากร <span class="text-red-500">*</span></span>
+              <input formControlName="payeeTaxId" class="inp" appDigitsOnly="13" inputmode="numeric" />
+              @if (form.controls.payeeTaxId.touched && form.controls.payeeTaxId.invalid) {
+                <span class="err">
+                  @if (form.controls.payeeTaxId.hasError('required')) { กรุณากรอกเลขประจำตัวผู้เสียภาษีอากร }
+                  @else if (form.controls.payeeTaxId.hasError('taxIdFormat')) { ต้องเป็นตัวเลข 13 หลัก }
+                  @else { เลขไม่ถูกต้อง — หลักตรวจสอบ (check digit) ไม่ตรง }
+                </span>
+              }
+            </label>
+            <label class="block">
+              <span class="lbl">คำนำหน้าชื่อ <span class="text-red-500">*</span></span>
+              <input formControlName="payeeTitle" class="inp" list="wht-titles" maxlength="50" />
+              <datalist id="wht-titles">
+                @for (t of titles; track t) { <option [value]="t"></option> }
+              </datalist>
+              @if (form.controls.payeeTitle.touched && form.controls.payeeTitle.invalid) { <span class="err">กรุณาเลือกคำนำหน้าชื่อ</span> }
+            </label>
+          </div>
+
+          <div class="grid gap-4 sm:grid-cols-3">
+            <label class="block">
+              <span class="lbl">ชื่อ <span class="text-red-500">*</span></span>
+              <input formControlName="payeeFirstName" class="inp" maxlength="150" />
+              @if (form.controls.payeeFirstName.touched && form.controls.payeeFirstName.invalid) { <span class="err">กรุณากรอกชื่อ</span> }
+            </label>
+            <label class="block">
+              <span class="lbl">ชื่อกลาง</span>
+              <input formControlName="payeeMiddleName" class="inp" maxlength="100" />
+            </label>
+            <label class="block">
+              <span class="lbl">ชื่อสกุล</span>
+              <input formControlName="payeeLastName" class="inp" maxlength="150" />
+            </label>
+          </div>
+
+          <!-- ที่อยู่ทีละช่อง: ชื่ออาคาร | ห้องที่ ชั้นที่ | หมู่บ้าน -->
+          <div class="grid gap-4 sm:grid-cols-3">
+            <label class="block">
+              <span class="lbl">ชื่ออาคาร</span>
+              <input formControlName="addrBuilding" class="inp" maxlength="100" />
+            </label>
+            <div class="grid grid-cols-2 gap-4">
+              <label class="block">
+                <span class="lbl">ห้องที่</span>
+                <input formControlName="addrRoom" class="inp" maxlength="20" />
+              </label>
+              <label class="block">
+                <span class="lbl">ชั้นที่</span>
+                <input formControlName="addrFloor" class="inp" maxlength="20" />
+              </label>
+            </div>
+            <label class="block">
+              <span class="lbl">หมู่บ้าน</span>
+              <input formControlName="addrVillage" class="inp" maxlength="100" />
+            </label>
+          </div>
+
+          <!-- เลขที่ หมู่ที่ | ตรอก/ซอย แยก | ถนน -->
+          <div class="grid gap-4 sm:grid-cols-3">
+            <div class="grid grid-cols-[3fr_2fr] gap-4">
+              <label class="block">
+                <span class="lbl">เลขที่</span>
+                <input formControlName="addrNo" class="inp" maxlength="30" />
+              </label>
+              <label class="block">
+                <span class="lbl">หมู่ที่</span>
+                <input formControlName="addrMoo" class="inp" maxlength="10" />
+              </label>
+            </div>
+            <div class="grid grid-cols-[3fr_2fr] gap-4">
+              <label class="block">
+                <span class="lbl">ตรอก/ซอย</span>
+                <input formControlName="addrSoi" class="inp" maxlength="100" />
+              </label>
+              <label class="block">
+                <span class="lbl">แยก</span>
+                <input formControlName="addrYaek" class="inp" maxlength="100" />
+              </label>
+            </div>
+            <label class="block">
+              <span class="lbl">ถนน</span>
+              <input formControlName="addrRoad" class="inp" maxlength="100" />
+            </label>
+          </div>
+
+          <!-- จังหวัด → เขต/อำเภอ → แขวง/ตำบล → รหัสไปรษณีย์ (เติมให้เอง แก้ได้) -->
+          <div class="grid gap-4 sm:grid-cols-3">
+            <div class="block">
+              <span class="lbl">จังหวัด</span>
+              <app-combobox [options]="provinceOptions()" [value]="form.controls.addrProvince.value"
+                            placeholder="พิมพ์ค้นหาจังหวัด…" (valueChange)="setProvince($event)" />
+            </div>
+            <div class="block">
+              <span class="lbl">เขต/อำเภอ</span>
+              <app-combobox [options]="districtOptions()" [value]="form.controls.addrDistrict.value"
+                            [disabled]="!form.controls.addrProvince.value"
+                            placeholder="พิมพ์ค้นหาเขต/อำเภอ…" (valueChange)="setDistrict($event)" />
+            </div>
+            <div class="block">
+              <span class="lbl">แขวง/ตำบล</span>
+              <app-combobox [options]="subdistrictOptions()" [value]="form.controls.addrSubdistrict.value"
+                            [disabled]="!form.controls.addrDistrict.value"
+                            placeholder="พิมพ์ค้นหาแขวง/ตำบล…" (valueChange)="setSubdistrict($event)" />
+            </div>
+          </div>
+          <div class="grid gap-4 sm:grid-cols-3">
+            <label class="block">
+              <span class="lbl">รหัสไปรษณีย์</span>
+              <input formControlName="addrPostcode" class="inp" appDigitsOnly="5" inputmode="numeric" />
+              @if (form.controls.addrPostcode.touched && form.controls.addrPostcode.invalid) { <span class="err">ต้องเป็นตัวเลข 5 หลัก</span> }
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== รายการเงินได้ — ทีละครั้งที่จ่าย ===== -->
+      <section class="card animate-in p-4 sm:p-6">
+        <div class="mb-4 flex items-center gap-2">
+          <span class="grid h-8 w-8 place-items-center rounded-lg bg-primary-soft text-primary-dark">💰</span>
+          <h2 class="text-base font-semibold text-ink">รายการเงินได้</h2>
+        </div>
+
+        <div formArrayName="items" class="space-y-4">
+          @for (item of items.controls; track item; let i = $index) {
+            @let v = itemValue(i);
+            <!-- มือถือ: เลขรายการ + ปุ่มลบอยู่แถวหัวการ์ด ช่องกรอกได้เต็มความกว้าง (เดิมกินด้านข้างจนช่องเหลือ ~210px)
+                 จอกว้าง: เลขรายการเป็นวงกลมด้านซ้าย ปุ่มลบด้านขวา แบบหน้ากรอก ภ.ง.ด.3 -->
+            <div [formGroupName]="i" class="relative rounded-xl border border-line p-3 sm:p-5">
+              <div class="mb-3 flex items-center justify-between sm:hidden">
+                <span class="text-sm font-semibold text-ink">รายการที่ {{ i + 1 }}</span>
+                <button type="button" (click)="removeItem(i)" [disabled]="items.length === 1" title="ลบรายการ"
+                        class="grid h-9 w-9 place-items-center rounded-lg text-ink-soft transition hover:bg-red-50 hover:text-red-600 disabled:opacity-30">✕</button>
+              </div>
+              <div class="flex items-start gap-3">
+                <span class="hidden h-8 w-8 shrink-0 place-items-center rounded-full bg-surface text-sm font-semibold text-ink-soft sm:grid">{{ i + 1 }}</span>
+                <div class="min-w-0 flex-1 space-y-4">
+                  <div class="grid gap-4 sm:grid-cols-[13rem_minmax(0,1fr)]">
+                    <div class="block">
+                      <span class="lbl">วันเดือนปี (พ.ศ.) ที่จ่าย <span class="text-red-500">*</span></span>
+                      <app-date-picker formControlName="payDate" buddhistEra ariaLabel="วันเดือนปีที่จ่าย" />
+                    </div>
+                    <div class="block">
+                      <span class="lbl">ประเภทเงินได้ <span class="text-red-500">*</span></span>
+                      <app-combobox [options]="incomeTypeOptions" [value]="v?.incomeType ?? ''"
+                                    placeholder="เลือกประเภทเงินได้…" (valueChange)="setIncomeType(i, $event)" />
+                      @if (item.get('incomeType')?.touched && item.get('incomeType')?.invalid) { <span class="err">โปรดเลือก</span> }
+                      @if (v?.incomeType) {
+                        <span class="mt-1 block text-xs text-ink-soft">
+                          พิมพ์ในหนังสือรับรอง ข้อ {{ certificateRow($any(v?.incomeType)) }}
+                          {{ certificateRow($any(v?.incomeType)) === 5 ? '(เงินได้ที่หักตามคำสั่งที่ออกตามมาตรา 3 เตรส)' : '"อื่น ๆ (ระบุ)"' }}
+                        </span>
+                      }
+                    </div>
+                  </div>
+
+                  @if (v?.incomeType === 'OTHER') {
+                    <label class="block">
+                      <span class="lbl">ระบุประเภทเงินได้ <span class="text-red-500">*</span></span>
+                      <input formControlName="incomeNote" class="inp" maxlength="255" placeholder="เช่น ค่าจ้าง" />
+                    </label>
+                  }
+
+                  <!-- มือถือ: จำนวนเงิน + อัตรา คู่กัน ภาษีที่หักเต็มแถวด้านล่าง · จอกว้าง: 3 ช่องเรียงกัน -->
+                  <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+                    <label class="block">
+                      <span class="lbl">จำนวนเงินได้ที่จ่าย <span class="text-red-500">*</span></span>
+                      <input type="number" min="0" step="0.01" inputmode="decimal" formControlName="amount" class="inp text-right" />
+                      @if (item.get('amount')?.touched && item.get('amount')?.invalid) { <span class="err">กรุณากรอกจำนวนเงิน</span> }
+                    </label>
+                    <label class="block">
+                      <span class="lbl">อัตราภาษี (ร้อยละ) <span class="text-red-500">*</span></span>
+                      <select formControlName="taxRate" class="inp" (change)="onRateChange(i)">
+                        <option value="" disabled>— เลือก —</option>
+                        @for (r of rates; track r.value) { <option [value]="r.value">{{ r.label }}</option> }
+                      </select>
+                      @if (item.get('taxRate')?.touched && item.get('taxRate')?.invalid) { <span class="err">โปรดเลือก</span> }
+                    </label>
+                    <label class="col-span-2 block sm:col-span-1">
+                      <span class="lbl">จำนวนเงินภาษีที่หัก <span class="text-red-500">*</span></span>
+                      @if (v?.taxRate === 'PROGRESSIVE') {
+                        <input type="number" min="0" step="0.01" inputmode="decimal" formControlName="tax" class="inp text-right" placeholder="กรอกยอดภาษี" />
+                      } @else {
+                        <!-- คำนวณให้จากอัตรา — กติกาเดียวกับที่ backend บันทึก -->
+                        <div class="inp bg-surface text-right text-ink">{{ formatMoney(lineTaxes()[i] ?? 0) }}</div>
+                      }
+                    </label>
+                  </div>
+
+                  <div>
+                    <span class="lbl">เงื่อนไข <span class="text-red-500">*</span></span>
+                    <div class="flex flex-wrap gap-x-6 gap-y-2 pt-1 text-sm text-ink">
+                      @for (k of conditions; track k.value) {
+                        <label class="flex cursor-pointer items-center gap-2">
+                          <input type="radio" formControlName="condition" [value]="k.value" class="h-4 w-4 accent-[var(--color-primary)]" />
+                          {{ k.label }}
+                        </label>
+                      }
+                    </div>
+                  </div>
+                </div>
+                <button type="button" (click)="removeItem(i)" [disabled]="items.length === 1" title="ลบรายการ"
+                        class="hidden h-8 w-8 shrink-0 place-items-center rounded-lg text-ink-soft transition hover:bg-red-50 hover:text-red-600 disabled:opacity-30 sm:grid">✕</button>
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- มือถือ: ปุ่มเต็มความกว้าง กดง่ายด้วยนิ้วโป้ง -->
+        <button type="button" class="btn btn--secondary mt-4 w-full sm:w-auto" (click)="addItem()" [disabled]="items.length >= 10">+ เพิ่มรายการ</button>
+
+        <div class="mt-5 space-y-2 rounded-xl border border-line px-4 py-3 text-sm">
+          <div class="flex justify-between gap-3">
+            <span class="text-ink">รวมจำนวนเงินได้ที่จ่าย</span>
+            <span class="whitespace-nowrap font-semibold text-ink">{{ formatMoney(totalAmount()) }} บาท</span>
+          </div>
+          <div class="flex justify-between gap-3">
+            <span class="text-ink">รวมภาษีนำส่ง</span>
+            <span class="whitespace-nowrap font-semibold text-ink">{{ formatMoney(totalTax()) }} บาท</span>
+          </div>
+        </div>
+      </section>
+
+      <div class="flex justify-end gap-3">
+        <a routerLink="/wht" class="btn btn--ghost">ยกเลิก</a>
+        <button type="submit" [disabled]="saving()" class="btn btn--primary">
+          @if (saving()) { <span class="spinner spinner--sm" style="--color-primary:#fff"></span> กำลังบันทึก… }
+          @else { บันทึก และดูหนังสือรับรอง → }
+        </button>
+      </div>
+    </form>
+  }
+</div>

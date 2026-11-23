@@ -31,7 +31,8 @@
                 [class.combo__opt--selected]="o.value === current()"
                 (mouseenter)="activeIndex.set(i)"
                 (click)="pick(o)">
-          <span class="min-w-0 flex-1 truncate text-left">{{ o.label }}</span>
+          <!-- ตัดบรรทัดแทนการตัดด้วย … — บนมือถือชื่อยาว (เช่น ประเภทเงินได้ / ชื่อบริษัท) จะได้อ่านครบก่อนเลือก -->
+          <span class="min-w-0 flex-1 text-left leading-snug [overflow-wrap:anywhere]">{{ o.label }}</span>
           @if (o.hint) { <span class="combo__hint">{{ o.hint }}</span> }
           @if (o.value === current()) { <span class="combo__check">✓</span> }
         </button>

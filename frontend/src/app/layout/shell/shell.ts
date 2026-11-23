@@ -73,6 +73,22 @@ export class Shell {
         { label: 'ลูกค้า', icon: '☺', link: '/settings/customers' },
       ],
     },
+    {
+      // บันทึกรายจ่ายของแต่ละโครงการ + สรุปยอดรายวัน / รายเดือน / รายปี
+      kind: 'group', key: 'expense', label: 'บันทึกรายจ่าย', icon: '฿',
+      children: [
+        { label: 'สรุปรายจ่าย', icon: '☰', link: '/expenses', exact: true },
+        { label: 'บันทึกรายจ่าย', icon: '✎', link: '/expenses/new', exact: true },
+      ],
+    },
+    {
+      // หนังสือรับรองการหักภาษี ณ ที่จ่าย (50 ทวิ) — กรอกตามแบบ ภ.ง.ด.3 ของกรมสรรพากร
+      kind: 'group', key: 'wht', label: 'ภาษีหัก ณ ที่จ่าย', icon: '◉',
+      children: [
+        { label: 'รายการหนังสือรับรอง', icon: '☰', link: '/wht', exact: true },
+        { label: 'กรอกแบบฟอร์ม', icon: '✎', link: '/wht/new', exact: true },
+      ],
+    },
     { kind: 'link', label: 'บัญชีผู้ใช้', icon: '⚙', link: '/settings/account' },
   ];
 

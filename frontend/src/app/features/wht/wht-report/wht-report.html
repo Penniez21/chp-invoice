@@ -1,0 +1,347 @@
+<div class="mx-auto w-full max-w-[860px]">
+
+  <!-- ปุ่มนำทาง + พิมพ์/PDF (ซ่อนตอนพิมพ์) — แบบเดียวกับหน้ารายงานใบเสร็จ -->
+  <div class="mb-6 flex flex-wrap items-center justify-between gap-2 print:hidden">
+    <div class="flex gap-2">
+      @if (cert(); as c) {
+        <a [routerLink]="['/wht', c.id, 'edit']" class="btn btn--ghost">← แก้ไขข้อมูล</a>
+      }
+      <a routerLink="/wht/new" class="btn btn--ghost">＋ ฉบับใหม่</a>
+    </div>
+    <div class="flex w-full items-center gap-2 sm:w-auto">
+      <a routerLink="/wht" class="btn btn--ghost max-sm:!hidden">รายการหนังสือรับรอง</a>
+      @if (cert()) {
+        <button class="btn btn--ghost flex-1 sm:flex-none" (click)="openPreview()">🖨️ พิมพ์</button>
+        <button class="btn btn--primary flex-1 sm:flex-none" [disabled]="pdfLoading()" (click)="downloadPdf()">
+          @if (pdfLoading()) { <span class="spinner spinner--sm" style="--color-primary:#fff"></span> กำลังสร้าง… }
+          @else { ⬇ ดาวน์โหลด PDF }
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (loading()) {
+    <app-spinner label="กำลังโหลดหนังสือรับรอง…" />
+  } @else if (errorMsg()) {
+    <div class="card p-10 text-center text-red-600">{{ errorMsg() }}</div>
+  } @else if (cert(); as c) {
+
+    <!-- ===== หนังสือรับรองการหักภาษี ณ ที่จ่าย (50 ทวิ) — วางตามแบบฟอร์มของกรมสรรพากรทีละส่วน =====
+         ng-template วาง 2 ครั้ง (ฉบับที่ 1 + ฉบับที่ 2) · คงคลาส invoice-doc ไว้ เพราะ CSS ตอนพิมพ์ (210×297mm) อ้างคลาสนี้
+         ตัวอักษรเล็กกว่าเอกสารอื่น เพราะฟอร์มนี้แน่นเต็มหน้า (ต้นฉบับใช้ฟอนต์ Angsana ที่แคบกว่า Sarabun มาก) -->
+    <ng-template #docTpl let-label="label" let-docId="docId" let-extraClass="extraClass">
+    <div [id]="docId" [class]="extraClass"
+         class="animate-in invoice-doc mx-auto flex aspect-[210/297] w-full flex-col rounded-lg border border-slate-200 bg-white px-[34px] pb-5 pt-4 text-[11px] leading-[1.45] text-black shadow-sm print:border-0 print:shadow-none">
+
+      <!-- ฉบับที่ 1 / 2 (ข้อความบนฟอร์มจริง) + ป้ายฉบับของหน้านี้มุมขวา -->
+      <div class="flex items-start justify-between">
+        <div class="pl-3 text-[10.5px] leading-[1.5]">
+          <p><b>ฉบับที่ 1</b> &nbsp;<i>(สำหรับผู้ถูกหักภาษี ณ ที่จ่าย ใช้แนบพร้อมกับแบบแสดงรายการภาษี)</i></p>
+          <p><b>ฉบับที่ 2</b> &nbsp;<i>(สำหรับผู้ถูกหักภาษี ณ ที่จ่าย เก็บไว้เป็นหลักฐาน)</i></p>
+        </div>
+        <p class="rounded border border-slate-400 px-2 py-0.5 text-[10px] font-semibold text-slate-600">{{ label }}</p>
+      </div>
+
+      <!-- กรอบนอก -->
+      <div class="mt-1 flex flex-1 flex-col border-[1.5px] border-black px-[7px] pb-[6px]">
+
+        <!-- หัวเรื่อง + เล่มที่/เลขที่ -->
+        <div class="relative pb-1 pt-1.5 text-center">
+          <p class="text-[17px] font-bold leading-tight">หนังสือรับรองการหักภาษี ณ ที่จ่าย</p>
+          <p class="text-[12px]">ตามมาตรา 50 ทวิ แห่งประมวลรัษฎากร</p>
+          <div class="absolute right-0 top-2 w-[100px] space-y-1 text-left text-[10.5px]">
+            <p class="flex items-end">เล่มที่<span class="ml-0.5 flex-1 border-b border-dotted border-black pl-1 leading-none">{{ c.bookNo }}</span></p>
+            <p class="flex items-end">เลขที่<span class="ml-0.5 flex-1 border-b border-dotted border-black pl-1 leading-none">{{ c.certNo }}</span></p>
+          </div>
+        </div>
+
+        <!-- ===== ผู้มีหน้าที่หักภาษี ณ ที่จ่าย ===== -->
+        <div class="rounded-[7px] border-[1.5px] border-black px-2.5 py-1.5">
+          <div class="flex items-center justify-between">
+            <p class="text-[12px] font-bold">ผู้มีหน้าที่หักภาษี ณ ที่จ่าย : -</p>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[10.5px] font-bold">เลขประจำตัวผู้เสียภาษีอากร (13 หลัก)*</span>
+              <ng-container *ngTemplateOutlet="taxBoxes; context: { groups: taxIdGroups(c.payerTaxId) }" />
+            </div>
+          </div>
+          <div class="mt-0.5 flex items-end justify-between gap-3">
+            <p class="flex min-w-0 flex-1 items-end">
+              <b class="shrink-0 text-[12px]">ชื่อ</b>
+              <span class="ml-1 min-w-0 flex-1 truncate border-b border-dotted border-black pl-1 text-[13px] leading-tight">{{ c.payerName }}</span>
+            </p>
+            <div class="flex shrink-0 items-center gap-1.5">
+              <span class="text-[10.5px] font-bold">เลขประจำตัวผู้เสียภาษีอากร</span>
+              <ng-container *ngTemplateOutlet="taxBoxes; context: { groups: oldTinGroups }" />
+            </div>
+          </div>
+          <p class="pl-7 text-[9px] italic leading-tight">(ให้ระบุว่าเป็น บุคคล นิติบุคคล บริษัท สมาคม หรือคณะบุคคล)</p>
+          <p class="mt-0.5 flex items-end">
+            <b class="shrink-0 text-[12px]">ที่อยู่</b>
+            <span class="ml-1 min-w-0 flex-1 truncate border-b border-dotted border-black pl-1 text-[13px] leading-tight">{{ c.payerAddress }}</span>
+          </p>
+          <p class="pl-7 text-[9px] italic leading-tight">(ให้ระบุ ชื่ออาคาร/หมู่บ้าน ห้องเลขที่ ชั้นที่ เลขที่ ตรอก/ซอย หมู่ที่ ถนน ตำบล/แขวง อำเภอ/เขต จังหวัด)</p>
+        </div>
+
+        <!-- ===== ผู้ถูกหักภาษี ณ ที่จ่าย ===== -->
+        <div class="mt-1 rounded-[7px] border-[1.5px] border-black px-2.5 py-1.5">
+          <div class="flex items-center justify-between">
+            <p class="text-[12px] font-bold">ผู้ถูกหักภาษี ณ ที่จ่าย : -</p>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[10.5px] font-bold">เลขประจำตัวผู้เสียภาษีอากร (13 หลัก)*</span>
+              <ng-container *ngTemplateOutlet="taxBoxes; context: { groups: taxIdGroups(c.payeeTaxId) }" />
+            </div>
+          </div>
+          <div class="mt-0.5 flex items-end justify-between gap-3">
+            <p class="flex min-w-0 flex-1 items-end">
+              <b class="shrink-0 text-[12px]">ชื่อ</b>
+              <span class="ml-1 min-w-0 flex-1 truncate border-b border-dotted border-black pl-1 text-[13px] leading-tight">{{ payeeName() }}</span>
+            </p>
+            <div class="flex shrink-0 items-center gap-1.5">
+              <span class="text-[10.5px] font-bold">เลขประจำตัวผู้เสียภาษีอากร</span>
+              <ng-container *ngTemplateOutlet="taxBoxes; context: { groups: oldTinGroups }" />
+            </div>
+          </div>
+          <p class="pl-7 text-[9px] italic leading-tight">(ให้ระบุว่าเป็น บุคคล นิติบุคคล บริษัท สมาคม หรือคณะบุคคล)</p>
+          <p class="mt-0.5 flex items-end">
+            <b class="shrink-0 text-[12px]">ที่อยู่</b>
+            <span class="ml-1 min-w-0 flex-1 truncate border-b border-dotted border-black pl-1 text-[13px] leading-tight">{{ payeeAddress() }}</span>
+          </p>
+          <p class="pl-7 text-[9px] italic leading-tight">(ให้ระบุ ชื่ออาคาร/หมู่บ้าน ห้องเลขที่ ชั้นที่ เลขที่ ตรอก/ซอย หมู่ที่ ถนน ตำบล/แขวง อำเภอ/เขต จังหวัด)</p>
+
+          <!-- ลำดับที่ ... ในแบบ + ช่องติ๊ก ภ.ง.ด. (แถวละ 4 / 3 ตามฟอร์ม) -->
+          <div class="mt-1.5 flex gap-3">
+            <div class="w-[188px] shrink-0">
+              <p class="flex items-center gap-1.5">
+                <b class="text-[12px]">ลำดับที่</b>
+                <span class="inline-flex h-[18px] w-[84px] items-center justify-center border border-black text-[11.5px]">{{ c.sequenceNo }}</span>
+                <span class="text-[11px]">ในแบบ</span>
+              </p>
+              <p class="mt-0.5 text-[8.5px] italic leading-tight">(ให้สามารถอ้างอิงหรือสอบยันกันได้ระหว่างลำดับที่ตาม<br />&nbsp;หนังสือรับรองฯ กับแบบยื่นรายการภาษีหักที่จ่าย)</p>
+            </div>
+            <div class="grid flex-1 grid-cols-4 gap-x-2 gap-y-1 text-[11px]">
+              @for (f of formTypes; track f.value) {
+                <p class="flex items-center gap-1.5 whitespace-nowrap">
+                  <ng-container *ngTemplateOutlet="checkbox; context: { on: c.formType === f.value }" />
+                  ({{ f.no }}) <b>{{ f.label }}</b>@if (f.suffix) {<span>&nbsp;{{ f.suffix }}</span>}
+                </p>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== ตารางเงินได้ ===== -->
+        <div class="mt-1 flex flex-col rounded-[7px] border-[1.5px] border-black">
+          <!-- หัวตาราง -->
+          <div class="grid grid-cols-[1fr_100px_114px_96px] border-b-[1.5px] border-black text-center text-[11.5px] font-bold leading-[1.25]">
+            <div class="flex items-center justify-center py-1">ประเภทเงินได้พึงประเมินที่จ่าย</div>
+            <div class="flex items-center justify-center border-l border-black py-0.5">วัน เดือน<br />หรือปีภาษี ที่จ่าย</div>
+            <div class="flex items-center justify-center border-l border-black py-1">จำนวนเงินที่จ่าย</div>
+            <div class="flex items-center justify-center border-l border-black py-0.5">ภาษีที่หัก<br />และนำส่งไว้</div>
+          </div>
+
+          <!-- บรรทัดเงินได้ — คอลัมน์ตัวเลขแยกบาท | สตางค์ ด้วยเส้นตั้งแบบฟอร์มจริง -->
+          <div class="pb-0.5 pt-0.5">
+            @for (line of lines(); track $index) {
+              <div class="wht-line grid grid-cols-[1fr_100px_114px_96px] items-end text-[10.6px] leading-none" [style.height.px]="lineHeight()">
+                <div class="flex min-w-0 items-end whitespace-nowrap pb-[2px] pl-1.5" [style.padding-left.px]="6 + line.indent">
+                  @for (s of segments(line.text); track $index) {
+                    @switch (s.kind) {
+                      @case ('blank') { <span class="mx-0.5 inline-block w-[52px] border-b border-dotted border-black"></span> }
+                      @case ('fill') {
+                        <span class="ml-1 mr-2 min-w-0 flex-1 truncate border-b border-dotted border-black text-[12.5px] leading-[1.1]">{{ line.note }}</span>
+                      }
+                      @default { <span>{{ s.text }}</span> }
+                    }
+                  }
+                </div>
+                <!-- วันที่ -->
+                <div class="h-full border-l border-black px-1">
+                  @if (line.entry) {
+                    <div class="wht-dots flex h-full items-end justify-center pb-[1px] text-[11.5px]">{{ line.value?.date }}</div>
+                  }
+                </div>
+                <!-- จำนวนเงิน / ภาษีที่หัก: ช่องบาท | สตางค์ คั่นด้วยเส้นทึบ เส้นจุดให้กรอกเฉพาะบรรทัดที่มีช่องกรอก -->
+                @for (money of [line.value ? splitMoney(line.value.amount) : ['', ''], line.value ? splitMoney(line.value.tax) : ['', '']]; track $index) {
+                  <div class="grid h-full grid-cols-[1fr_19px] border-l border-black">
+                    <div class="mx-0.5 flex items-end justify-end pb-[1px] pr-0.5 text-[12px]" [class.wht-dots]="line.entry">{{ money[0] }}</div>
+                    <div class="border-l border-black px-0.5">
+                      <div class="flex h-full items-end justify-center pb-[1px] text-[12px]" [class.wht-dots]="line.entry">{{ money[1] }}</div>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+
+          <!-- รวมเงินที่จ่ายและภาษีที่หักนำส่ง -->
+          @let totalAmt = splitMoney(c.totalAmount);
+          @let totalTax = splitMoney(c.totalTax);
+          <div class="grid grid-cols-[1fr_100px_114px_96px] border-t border-black">
+            <div class="col-span-2 flex items-center justify-end pr-2 text-[12px] font-bold">รวมเงินที่จ่ายและภาษีที่หักนำส่ง</div>
+            <div class="grid grid-cols-[1fr_19px] border-x border-black">
+              <div class="flex items-center justify-end pr-1 text-[14px]">{{ totalAmt[0] }}</div>
+              <div class="flex items-center justify-center border-l border-black text-[14px]">{{ totalAmt[1] }}</div>
+            </div>
+            <div class="grid grid-cols-[1fr_19px]">
+              <div class="flex items-center justify-end pr-1 text-[14px]">{{ totalTax[0] }}</div>
+              <div class="flex items-center justify-center border-l border-black text-[14px]">{{ totalTax[1] }}</div>
+            </div>
+          </div>
+          <!-- เส้นคู่ใต้ยอดรวม (เฉพาะช่องจำนวนเงินกับภาษี) -->
+          <div class="grid grid-cols-[1fr_100px_114px_96px]">
+            <div class="col-span-2"></div>
+            <div class="col-span-2 h-[3px] border-y border-black"></div>
+          </div>
+
+          <!-- รวมเงินภาษีที่หักนำส่ง (ตัวอักษร) -->
+          <div class="flex items-center gap-2 px-2 py-1">
+            <span class="w-[176px] shrink-0 text-right text-[11.5px]"><b>รวมเงินภาษีที่หักนำส่ง</b> <i>(ตัวอักษร)</i></span>
+            <span class="flex-1 bg-[#d9d9d9] px-2 py-0.5 text-[14px]">{{ bahtText(c.totalTax) }}</span>
+          </div>
+        </div>
+
+        <!-- เงินที่จ่ายเข้ากองทุน — ระบบนี้ไม่ได้กรอก พิมพ์ช่องว่างไว้ตามฟอร์ม -->
+        <div class="mt-1 flex items-end gap-1 whitespace-nowrap rounded-[7px] border-[1.5px] border-black px-2 py-1 text-[10.5px]">
+          <b>เงินที่จ่ายเข้า</b>&nbsp;กบข./กสจ./กองทุนสงเคราะห์ครูโรงเรียนเอกชน
+          <span class="w-[62px] border-b border-dotted border-black"></span>บาท&nbsp; กองทุนประกันสังคม
+          <span class="w-[56px] border-b border-dotted border-black"></span>บาท&nbsp; กองทุนสำรองเลี้ยงชีพ
+          <span class="flex-1 border-b border-dotted border-black"></span>บาท
+        </div>
+
+        <!-- ผู้จ่ายเงิน — ติ๊กเงื่อนไขที่มีในรายการ -->
+        <div class="mt-1 flex items-center gap-4 whitespace-nowrap rounded-[7px] border-[1.5px] border-black px-2 py-1 text-[11.5px]">
+          <b>ผู้จ่ายเงิน</b>
+          @for (k of conditions; track k.value) {
+            <span class="flex items-center gap-1.5">
+              <ng-container *ngTemplateOutlet="checkbox; context: { on: usedConditions().has(k.value) }" />
+              ({{ k.no }}) {{ k.label }}
+            </span>
+          }
+          <span class="flex flex-1 items-center gap-1.5">
+            <ng-container *ngTemplateOutlet="checkbox; context: { on: false }" />
+            (4) อื่น ๆ <i>(ระบุ)</i><span class="mb-[-3px] h-[12px] flex-1 border-b border-dotted border-black"></span>
+          </span>
+        </div>
+
+        <!-- คำเตือน + ลงชื่อผู้จ่ายเงิน -->
+        <div class="mt-1 flex gap-1.5">
+          <div class="flex w-[300px] shrink-0 gap-3 rounded-[7px] border-[1.5px] border-black px-2 py-1.5 text-[10.5px] leading-[1.5]">
+            <b class="shrink-0">คำเตือน</b>
+            <p>ผู้มีหน้าที่ออกหนังสือรับรองการหักภาษี ณ ที่จ่าย ฝ่าฝืนไม่ปฏิบัติตามมาตรา 50 ทวิ แห่งประมวลรัษฎากร ต้องรับโทษทางอาญาตามมาตรา 35 แห่งประมวลรัษฎากร</p>
+          </div>
+          <div class="relative flex-1 rounded-[7px] border-[1.5px] border-black px-2 py-1.5 text-center text-[10.5px] leading-[1.5]">
+            <p>ขอรับรองว่าข้อความและตัวเลขดังกล่าวข้างต้นถูกต้องตรงกับความจริงทุกประการ</p>
+            <p class="mt-1 flex items-end justify-center gap-1 pr-14">
+              ลงชื่อ<span class="w-[170px] border-b border-dotted border-black"></span>ผู้จ่ายเงิน
+            </p>
+            <p class="mt-0.5 flex items-end justify-center gap-1 pr-14 text-[13px] leading-tight">
+              <span class="w-[46px] border-b border-dotted border-black text-center">{{ issued().d }}</span>/
+              <span class="w-[64px] border-b border-dotted border-black text-center">{{ issued().m }}</span>/
+              <span class="w-[52px] border-b border-dotted border-black text-center">{{ issued().y }}</span>
+            </p>
+            <p class="pr-14 text-[10px] italic">(วัน เดือน ปี ที่ออกหนังสือรับรองฯ)</p>
+            <!-- ตราประทับอยู่ใต้บรรทัดคำรับรอง ไม่ทับข้อความ -->
+            <div class="absolute bottom-1.5 right-2 grid h-[50px] w-[50px] place-items-center rounded-full border border-black text-center text-[8px] leading-[1.25]">
+              ประทับตรา<br />นิติบุคคล<br />(ถ้ามี)
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- หมายเหตุใต้กรอบ -->
+      <div class="mt-1.5 flex gap-2 text-[9.5px] leading-[1.55]">
+        <span class="shrink-0">หมายเหตุ&nbsp; เลขประจำตัวผู้เสียภาษีอากร (13 หลัก)* หมายถึง</span>
+        <div>
+          <p>1. กรณีบุคคลธรรมดาไทย ให้ใช้เลขประจำตัวประชาชนของกรมการปกครอง</p>
+          <p>2. กรณีนิติบุคคล ให้ใช้เลขทะเบียนนิติบุคคลของกรมพัฒนาธุรกิจการค้า</p>
+          <p>3. กรณีอื่น ๆ นอกเหนือจาก 1. และ 2. ให้ใช้เลขประจำตัวผู้เสียภาษีอากร (13 หลัก) ของกรมสรรพากร</p>
+        </div>
+      </div>
+    </div>
+    </ng-template>
+
+    <!-- ช่องตัวเลขเลขประจำตัวผู้เสียภาษี: กลุ่มละกรอบ คั่นกลุ่มด้วยขีด ในกลุ่มคั่นหลักด้วยเส้นจุด -->
+    <ng-template #taxBoxes let-groups="groups">
+      <span class="flex items-center">
+        @for (g of groups; track $index; let last = $last) {
+          <span class="flex h-[18px] items-stretch border border-black">
+            @for (d of g; track $index; let lastD = $last) {
+              <span class="flex w-[11px] items-center justify-center text-[11.5px] leading-none" [class.border-r]="!lastD" [class.border-dotted]="!lastD" [class.border-slate-500]="!lastD">{{ d }}</span>
+            }
+          </span>
+          @if (!last) { <span class="w-[7px] border-t border-black"></span> }
+        }
+      </span>
+    </ng-template>
+
+    <ng-template #checkbox let-on="on">
+      <span class="relative inline-block h-[14px] w-[14px] shrink-0 border border-black">
+        @if (on) { <span class="absolute -top-[3px] left-[1px] text-[14px] font-bold leading-none">✓</span> }
+      </span>
+    </ng-template>
+
+    <!-- จอแคบกว่า A4: ล็อกกว้าง 794px แล้วย่อทั้งก้อนด้วย zoom (ดู docZoom ใน DocumentPage) -->
+    <!-- มือถือ: สรุปหนังสือรับรองแบบอ่านง่ายเหนือเอกสาร (เอกสาร A4 ถูกย่อจนตัวหนังสืออ่านไม่ออก) -->
+    @if (docZoom() < 1) {
+      <section class="card animate-in mb-4 p-4 print:hidden">
+        <p class="text-xs text-ink-soft">ผู้ถูกหักภาษี</p>
+        <p class="font-semibold text-ink">{{ payeeName() }}</p>
+        <p class="text-xs text-ink-soft">{{ c.payeeTaxId }} · {{ formLabel() }} · ออก {{ issued().d }} {{ issued().m }} {{ issued().y }}</p>
+        <ul class="mt-3 divide-y divide-line/60 border-t border-line/60">
+          @for (it of c.items; track $index) {
+            <li class="flex items-start justify-between gap-3 py-2.5 text-sm">
+              <span class="min-w-0">
+                <span class="block text-ink">{{ it.incomeType === 'OTHER' ? it.incomeNote : incomeTypeLabel(it.incomeType) }}</span>
+                <span class="block text-xs text-ink-soft">{{ payDate(it.payDate) }} · {{ rateText(it.taxRate) }}</span>
+              </span>
+              <span class="shrink-0 text-right">
+                <span class="block font-medium text-ink">฿ {{ money(it.amount) }}</span>
+                <span class="block text-xs text-ink-soft">ภาษี ฿ {{ money(it.tax) }}</span>
+              </span>
+            </li>
+          }
+        </ul>
+        <div class="mt-1 space-y-1 border-t border-line pt-2.5 text-sm">
+          <div class="flex justify-between gap-3"><span class="text-ink-soft">รวมเงินได้ที่จ่าย</span><span class="font-semibold text-ink">฿ {{ money(c.totalAmount) }}</span></div>
+          <div class="flex justify-between gap-3"><span class="text-ink-soft">รวมภาษีที่หักนำส่ง</span><span class="font-semibold text-ink">฿ {{ money(c.totalTax) }}</span></div>
+        </div>
+      </section>
+      <p class="mb-2 text-center text-xs text-ink-soft print:hidden">👆 แตะที่เอกสารเพื่อดูขนาดเต็ม</p>
+    }
+    <div class="doc-fit" [class.doc-fit--scaled]="docZoom() < 1" [class.cursor-zoom-in]="docZoom() < 1"
+         [style.zoom]="docZoom() < 1 ? docZoom() : null" (click)="openReadable()">
+      <!-- หน้า 1 : ฉบับที่ 1 (ป้ายผูกกับ docLabel เพราะตอนสร้าง PDF จะสลับเป็นฉบับที่ 2 ชั่วคราว) -->
+      <ng-container *ngTemplateOutlet="docTpl; context: { label: docLabel() === 'ต้นฉบับ' ? 'ฉบับที่ 1' : docLabel(), docId: 'wht-doc', extraClass: '' }" />
+      <!-- หน้า 2 : ฉบับที่ 2 — ซ่อนบนจอ โผล่เฉพาะตอนสั่งพิมพ์ และขึ้นหน้ากระดาษใหม่เสมอ -->
+      <ng-container *ngTemplateOutlet="docTpl; context: { label: 'ฉบับที่ 2', docId: 'wht-doc-copy', extraClass: 'hidden break-before-page print:flex' }" />
+    </div>
+
+    <p class="mt-4 text-center text-xs text-ink-soft print:hidden">
+      * "ดาวน์โหลด PDF" และ "พิมพ์" ได้ 2 หน้า — ฉบับที่ 1 แนบพร้อมแบบแสดงรายการภาษี · ฉบับที่ 2 ให้ผู้ถูกหักภาษีเก็บไว้เป็นหลักฐาน
+    </p>
+
+    @if (previewOpen()) {
+      <div class="preview animate-in print:hidden">
+        <div class="preview__bar">
+          <div class="min-w-0 max-sm:hidden">
+            <p class="text-sm font-semibold text-ink">ตัวอย่างก่อนพิมพ์</p>
+            <p class="text-xs text-ink-soft">2 หน้า · ฉบับที่ 1 + ฉบับที่ 2</p>
+          </div>
+          <div class="ml-auto flex items-center gap-1.5">
+            <button type="button" class="preview__btn" (click)="zoomBy(-0.1)" title="ย่อ">−</button>
+            <button type="button" class="preview__btn preview__btn--wide" (click)="fitZoom()" title="พอดีหน้าจอ">{{ zoomPercent() }}%</button>
+            <button type="button" class="preview__btn" (click)="zoomBy(0.1)" title="ขยาย">+</button>
+            <button type="button" class="btn btn--primary ml-1.5" (click)="printFromPreview()">🖨️ สั่งพิมพ์</button>
+            <button type="button" class="preview__btn" (click)="closePreview()" title="ปิด (Esc)">✕</button>
+          </div>
+        </div>
+        <div class="preview__scroll" (click)="onPreviewBackdrop($event)">
+          <div class="preview__stage" [style.zoom]="zoom()">
+            <ng-container *ngTemplateOutlet="docTpl; context: { label: 'ฉบับที่ 1', docId: 'preview-wht-1', extraClass: '' }" />
+            <ng-container *ngTemplateOutlet="docTpl; context: { label: 'ฉบับที่ 2', docId: 'preview-wht-2', extraClass: '' }" />
+          </div>
+        </div>
+      </div>
+    }
+  }
+</div>

@@ -271,7 +271,12 @@
     </ng-template>
 
     <!-- จอแคบกว่า A4: ล็อกกว้าง 794px แล้วย่อทั้งก้อนด้วย zoom (ดู docZoom) — ตอนพิมพ์ CSS คืนเป็น 100% -->
-    <div class="doc-fit" [class.doc-fit--scaled]="docZoom() < 1" [style.zoom]="docZoom() < 1 ? docZoom() : null">
+    <!-- มือถือ: เอกสารย่อพอดีจอจนอ่านยาก — แตะเพื่อเปิดขนาดจริง (DocumentPage.openReadable) -->
+    @if (docZoom() < 1) {
+      <p class="mb-2 text-center text-xs text-ink-soft print:hidden">👆 แตะที่เอกสารเพื่อดูขนาดเต็ม</p>
+    }
+    <div class="doc-fit" [class.doc-fit--scaled]="docZoom() < 1" [class.cursor-zoom-in]="docZoom() < 1"
+         [style.zoom]="docZoom() < 1 ? docZoom() : null" (click)="openReadable()">
       <ng-container *ngTemplateOutlet="docTpl; context: { docId: 'quotation-doc' }" />
     </div>
 

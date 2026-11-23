@@ -1,0 +1,96 @@
+<div class="mx-auto max-w-6xl">
+  <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div class="page-head">
+      <h1 class="page-head__title">หนังสือรับรองการหักภาษี ณ ที่จ่าย</h1>
+      <p class="page-head__sub">ค้นหา ดู/พิมพ์ แก้ไข หรือลบหนังสือรับรอง (50 ทวิ) ที่บันทึกไว้</p>
+    </div>
+    <a routerLink="/wht/new" class="btn btn--primary">＋ กรอกแบบฟอร์ม</a>
+  </div>
+
+  <section class="card animate-in overflow-visible">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4">
+      <h2 class="text-base font-semibold text-ink">ทั้งหมด {{ certs().length }} ฉบับ</h2>
+      <div class="relative w-full sm:w-80">
+        <span class="pointer-events-none absolute inset-y-0 left-0 grid w-10 place-items-center text-ink-soft">🔍</span>
+        <input [value]="query()" (input)="onQuery($any($event.target).value)"
+               placeholder="ค้นหาชื่อ / เลขผู้เสียภาษี / เลขที่…" class="inp pl-10" />
+      </div>
+    </div>
+
+    @if (loading()) {
+      <app-spinner label="กำลังโหลดรายการ…" />
+    } @else if (filtered().length === 0) {
+      <div class="flex flex-col items-center gap-3 py-16 text-center">
+        <span class="text-5xl opacity-40">📭</span>
+        <p class="text-ink-soft">{{ query() ? 'ไม่พบหนังสือรับรองที่ค้นหา' : 'ยังไม่มีหนังสือรับรอง' }}</p>
+        @if (!query()) { <a routerLink="/wht/new" class="btn btn--primary">＋ กรอกฉบับแรก</a> }
+      </div>
+    } @else {
+      <!-- มือถือ: การ์ดทีละฉบับ -->
+      <ul class="divide-y divide-line/60 md:hidden">
+        @for (c of pager.items(); track c.id) {
+          <li class="px-4 py-3" [class.opacity-40]="deletingId() === c.id">
+            <div class="flex items-center gap-2">
+              <span class="chip">{{ formLabel(c) }}</span>
+              <span class="text-xs text-ink-soft">{{ formatDate(c.issueDate) }}</span>
+              <div class="-mr-1.5 ml-auto flex shrink-0 items-center">
+                <a [routerLink]="['/wht', c.id, 'report']" title="ดู/พิมพ์"
+                   class="grid h-8 w-8 place-items-center rounded-lg text-ink-soft transition hover:bg-primary-soft hover:text-primary-dark">📄</a>
+                <a [routerLink]="['/wht', c.id, 'edit']" title="แก้ไข"
+                   class="grid h-8 w-8 place-items-center rounded-lg text-ink-soft transition hover:bg-primary-soft hover:text-primary-dark">✎</a>
+                <button (click)="remove(c, $event)" title="ลบ" [disabled]="deletingId() === c.id"
+                        class="grid h-8 w-8 place-items-center rounded-lg text-ink-soft transition hover:bg-red-50 hover:text-red-600">🗑</button>
+              </div>
+            </div>
+            <a [routerLink]="['/wht', c.id, 'report']" class="mt-1 flex items-baseline justify-between gap-3">
+              <span class="min-w-0 truncate text-sm font-medium text-ink">{{ payeeName(c) }}</span>
+              <span class="shrink-0 whitespace-nowrap text-sm font-semibold text-ink">ภาษี ฿ {{ money(c.totalTax) }}</span>
+            </a>
+            <p class="text-xs text-ink-soft">เงินได้ ฿ {{ money(c.totalAmount) }}</p>
+          </li>
+        }
+      </ul>
+
+      <div class="hidden overflow-x-auto md:block">
+        <table class="w-full min-w-[680px] text-sm">
+          <thead>
+            <tr class="border-b border-line text-left text-ink-soft">
+              <th class="px-4 py-3 font-medium">วันที่ออก</th>
+              <th class="px-4 py-3 font-medium">ผู้ถูกหักภาษี</th>
+              <th class="px-4 py-3 font-medium">เลขประจำตัวผู้เสียภาษี</th>
+              <th class="px-4 py-3 font-medium">แบบ</th>
+              <th class="px-4 py-3 text-right font-medium">เงินได้</th>
+              <th class="px-4 py-3 text-right font-medium">ภาษีที่หัก</th>
+              <th class="px-4 py-3 text-center font-medium">จัดการ</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of pager.items(); track c.id) {
+              <tr class="cursor-pointer border-b border-line/60 transition hover:bg-primary-soft/40"
+                  (click)="open(c)" [class.opacity-40]="deletingId() === c.id">
+                <td class="whitespace-nowrap px-4 py-3 text-ink-soft">{{ formatDate(c.issueDate) }}</td>
+                <td class="w-[34%] max-w-0 truncate px-4 py-3 font-medium text-ink" [title]="payeeName(c)">{{ payeeName(c) }}</td>
+                <td class="whitespace-nowrap px-4 py-3 text-ink-soft">{{ c.payeeTaxId }}</td>
+                <td class="whitespace-nowrap px-4 py-3"><span class="chip">{{ formLabel(c) }}</span></td>
+                <td class="whitespace-nowrap px-4 py-3 text-right text-ink">฿ {{ money(c.totalAmount) }}</td>
+                <td class="whitespace-nowrap px-4 py-3 text-right font-semibold text-ink">฿ {{ money(c.totalTax) }}</td>
+                <td class="px-4 py-3">
+                  <div class="flex items-center justify-center gap-1" (click)="$event.stopPropagation()">
+                    <a [routerLink]="['/wht', c.id, 'report']" title="ดู/พิมพ์"
+                       class="grid h-8 w-8 place-items-center rounded-lg text-ink-soft transition hover:bg-primary-soft hover:text-primary-dark">📄</a>
+                    <a [routerLink]="['/wht', c.id, 'edit']" title="แก้ไข"
+                       class="grid h-8 w-8 place-items-center rounded-lg text-ink-soft transition hover:bg-primary-soft hover:text-primary-dark">✎</a>
+                    <button (click)="remove(c, $event)" title="ลบ" [disabled]="deletingId() === c.id"
+                            class="grid h-8 w-8 place-items-center rounded-lg text-ink-soft transition hover:bg-red-50 hover:text-red-600">🗑</button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <app-pagination [p]="pager" />
+    }
+  </section>
+</div>

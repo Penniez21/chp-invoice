@@ -1,0 +1,115 @@
+<!-- มือถือ: คอลัมน์เดียว · lg (1024–1279 มีแถบเมนูกินที่): คอลัมน์เดียวแต่กว้างขึ้น
+     xl (1280+): กว้างและแบ่ง 2 คอลัมน์ ไม่ให้ฟอร์มแคบอยู่กลางจอ (ที่ lg แบ่ง 2 คอลัมน์แล้วช่องเหลือ ~300px ปุ่มหมวดบีบ) -->
+<div class="mx-auto max-w-xl lg:max-w-2xl xl:max-w-5xl">
+
+  <div class="mb-4 flex items-center gap-2 sm:mb-6">
+    <button type="button" (click)="backToSummary()" class="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-xl text-ink-soft transition hover:bg-primary-soft hover:text-primary-dark" aria-label="กลับหน้าสรุป">‹</button>
+    <div class="page-head">
+      <h1 class="page-head__title">{{ editingId() ? 'แก้ไขรายจ่าย' : 'บันทึกรายจ่าย' }}</h1>
+      @if (savedCount()) {
+        <p class="page-head__sub">บันทึกต่อเนื่องแล้ว {{ savedCount() }} รายการ</p>
+      }
+    </div>
+  </div>
+
+  @if (loadingItem()) {
+    <app-spinner label="กำลังโหลด…" />
+  } @else {
+    @if (errorMsg()) {
+      <div class="animate-in mb-4 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <span>⚠</span> {{ errorMsg() }}
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate class="card animate-in p-4 sm:p-6 xl:p-8">
+      <!-- ลำดับใน DOM = ลำดับบนมือถือ (เงิน → รายการ → หมวด → โครงการ → วันที่ → หมายเหตุ)
+           จอคอม: คอลัมน์ซ้าย = สิ่งที่จ่าย · คอลัมน์ขวา = จ่ายให้โครงการไหน เมื่อไร -->
+      <div class="space-y-5 xl:grid xl:grid-cols-2 xl:gap-x-10 xl:space-y-0">
+
+        <!-- ===== ซ้าย: จำนวนเงิน · รายการ · หมวด ===== -->
+        <div class="space-y-5">
+          <!-- จำนวนเงิน — ช่องใหญ่สุด ใส่ก่อนก็ได้ แป้นตัวเลขขึ้นทันทีบนมือถือ -->
+          <label class="block">
+            <span class="lbl">จำนวนเงิน (บาท) <span class="text-red-500">*</span></span>
+            <input type="number" min="0" step="0.01" inputmode="decimal" formControlName="amount" placeholder="0.00"
+                   class="inp !py-3 text-right text-2xl font-bold" />
+            @if (form.controls.amount.touched && form.controls.amount.invalid) { <span class="err">กรุณากรอกจำนวนเงินมากกว่า 0</span> }
+          </label>
+
+          <label class="block">
+            <span class="lbl">รายการที่จ่าย <span class="text-red-500">*</span></span>
+            <input #descriptionInput formControlName="description" class="inp" maxlength="255" placeholder="เช่น ปูนซีเมนต์ 10 ถุง" />
+            @if (form.controls.description.touched && form.controls.description.invalid) { <span class="err">กรุณากรอกรายการที่จ่าย</span> }
+          </label>
+
+          <!-- หมวด: ไอคอนแตะเลือก 4 ช่องต่อแถว -->
+          <div>
+            <span class="lbl">หมวด</span>
+            <div class="grid grid-cols-4 gap-2" role="radiogroup" aria-label="หมวดรายจ่าย">
+              @for (c of categories; track c.value) {
+                <button type="button" role="radio" [attr.aria-checked]="form.controls.category.value === c.value" (click)="pickCategory(c.value)"
+                        [attr.aria-label]="c.label" [title]="c.label"
+                        class="flex min-h-[4.25rem] flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 text-center text-xs leading-tight transition"
+                        [class]="form.controls.category.value === c.value ? 'border-primary bg-primary-soft font-semibold text-primary-dark' : 'border-line text-ink-soft hover:border-primary/60'">
+                  <span class="text-xl leading-none">{{ c.icon }}</span>
+                  {{ c.short }}
+                </button>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== ขวา: โครงการ · วันที่ · หมายเหตุ ===== -->
+        <div class="space-y-5">
+          <!-- โครงการ: พิมพ์เองได้ หรือเลือกจากรายชื่อ (รวมชื่อโครงการในใบแจ้งหนี้/ใบเสร็จ/ใบเสนอราคา) · โครงการล่าสุดเป็นปุ่มแตะ -->
+          <div>
+            <label class="block">
+              <span class="lbl">โครงการ <span class="text-red-500">*</span></span>
+              <input formControlName="project" class="inp" list="expense-projects" maxlength="255" placeholder="พิมพ์หรือเลือกชื่อโครงการ" />
+              <datalist id="expense-projects">
+                @for (p of projects(); track p) { <option [value]="p"></option> }
+              </datalist>
+              @if (form.controls.project.touched && form.controls.project.invalid) { <span class="err">กรุณาระบุโครงการ</span> }
+            </label>
+            @if (recent().length) {
+              <div class="mt-2 flex flex-wrap gap-2">
+                @for (p of recent(); track p) {
+                  <button type="button" (click)="pickProject(p)"
+                          class="max-w-full truncate rounded-full border px-3 py-1.5 text-xs transition"
+                          [class]="form.controls.project.value === p ? 'border-primary bg-primary-soft font-semibold text-primary-dark' : 'border-line text-ink-soft hover:border-primary/60'">
+                    {{ p }}
+                  </button>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="block">
+            <span class="lbl">วันที่จ่าย (พ.ศ.) <span class="text-red-500">*</span></span>
+            <app-date-picker formControlName="expenseDate" buddhistEra ariaLabel="วันที่จ่าย" />
+          </div>
+
+          <label class="block">
+            <span class="lbl">หมายเหตุ</span>
+            <textarea formControlName="note" rows="3" maxlength="1000" class="inp" placeholder="ไม่ใส่ก็ได้ เช่น ร้านที่ซื้อ เลขที่ใบเสร็จ"></textarea>
+          </label>
+        </div>
+      </div>
+
+      <!-- ปุ่ม: มือถือเรียงเต็มความกว้าง (ปุ่มหลักอยู่บนสุด กดง่าย) · จอกว้างเรียงแถวเดียวชิดขวา -->
+      <div class="mt-5 flex flex-col gap-2 sm:flex-row-reverse sm:items-center xl:mt-8 xl:border-t xl:border-line xl:pt-6">
+        <button type="submit" [disabled]="saving()" class="btn btn--primary w-full sm:w-auto">
+          @if (saving()) { <span class="spinner spinner--sm" style="--color-primary:#fff"></span> กำลังบันทึก… }
+          @else { {{ editingId() ? 'บันทึกการแก้ไข' : 'บันทึก' }} }
+        </button>
+        @if (!editingId()) {
+          <button type="button" [disabled]="saving()" (click)="save(true)" class="btn btn--secondary w-full sm:w-auto">บันทึกแล้วเพิ่มต่อ</button>
+        } @else {
+          <button type="button" [disabled]="saving()" (click)="remove()"
+                  class="btn btn--ghost w-full !text-red-600 sm:mr-auto sm:w-auto">🗑 ลบรายการนี้</button>
+        }
+        <button type="button" (click)="backToSummary()" class="btn btn--ghost w-full sm:w-auto">ยกเลิก</button>
+      </div>
+    </form>
+  }
+</div>
