@@ -18,13 +18,12 @@ export const EXPENSE_CATEGORIES: { value: ExpenseCategory; label: string; short:
 ];
 
 /**
- * VAT ของรายจ่าย — 7% เสมอ ผู้ใช้เลือกแค่ว่ายอดที่กรอกรวม VAT มาแล้วหรือยัง
- * ป้ายสั้นกว่าในเอกสาร เพราะปุ่มเรียง 3 ช่องในแถวเดียวบนมือถือ
+ * VAT ของรายจ่าย — 7% เสมอ ผู้ใช้เลือกแค่ว่ายอดที่กรอกรวม VAT แล้ว หรือไม่มี VAT
+ * รายจ่ายไม่มีแบบ "ยังไม่รวม VAT บวกเพิ่ม" เหมือนใบเสนอราคา (backend ไม่รับ EXCLUDED)
  */
 export const EXPENSE_VAT_MODES: { value: VatMode; label: string; hint: string }[] = [
   { value: 'NONE', label: 'ไม่มี VAT', hint: 'รายจ่ายนี้ไม่มีภาษีมูลค่าเพิ่ม' },
-  { value: 'INCLUDED', label: 'รวม VAT แล้ว', hint: 'ยอดที่กรอกรวม VAT 7% อยู่แล้ว — ถอดออกมาแสดงให้' },
-  { value: 'EXCLUDED', label: 'ยังไม่รวม VAT', hint: 'บวก VAT 7% เพิ่มจากยอดที่กรอก' },
+  { value: 'INCLUDED', label: 'รวม VAT แล้ว', hint: 'ยอดที่กรอกรวม VAT แล้ว — VAT = ยอด × 7/107' },
 ];
 
 export function vatModeOf(m: VatMode | null | undefined) {

@@ -21,7 +21,7 @@ public record ExpenseRequest(
         @NotNull(message = "กรุณากรอกจำนวนเงิน")
         @DecimalMin(value = "0.01", message = "จำนวนเงินต้องมากกว่า 0")
         @DecimalMax(value = "999999999999.99", message = "จำนวนเงินมากเกินไป") BigDecimal amount,
-        /** ยอดที่กรอกรวม VAT แล้ว / ยังไม่รวม (บวกเพิ่ม) / ไม่มี VAT — ไม่ส่งมา = ไม่มี VAT */
+        /** INCLUDED = ยอดที่กรอกรวม VAT 7% แล้ว · NONE = ไม่มี VAT (ไม่ส่งมา = NONE) · EXCLUDED ใช้กับรายจ่ายไม่ได้ */
         VatMode vatMode,
         @Size(max = 1000, message = "หมายเหตุยาวเกินไป") String note
 ) {

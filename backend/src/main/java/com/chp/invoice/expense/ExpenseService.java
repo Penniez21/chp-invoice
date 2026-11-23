@@ -27,7 +27,7 @@ import java.util.stream.Collectors;
 @Service
 public class ExpenseService {
 
-    /** VAT ของรายจ่ายเป็น 7% เสมอ — ผู้ใช้เลือกแค่ว่ายอดที่กรอกรวม VAT แล้วหรือยัง */
+    /** VAT ของรายจ่ายเป็น 7% เสมอ — ผู้ใช้เลือกแค่ว่ายอดที่กรอกรวม VAT แล้ว หรือไม่มี VAT */
     private static final BigDecimal VAT_RATE = new BigDecimal("7.00");
 
     /** ช่วงวันที่เมื่อไม่ได้ระบุ — ส่งค่าจริงเสมอ (ดูเหตุผลที่ ExpenseRepository) */
@@ -162,6 +162,10 @@ public class ExpenseService {
         e.setDescription(req.description().trim());
         BigDecimal amount = req.amount().setScale(2, RoundingMode.HALF_UP);
         VatMode mode = req.vatMode() == null ? VatMode.NONE : req.vatMode();
+        if (mode == VatMode.EXCLUDED) {
+            throw new BadRequestException("รายจ่ายเลือกได้แค่ ไม่มี VAT หรือ รวม VAT แล้ว");
+        }
+        // รวม VAT แล้ว: VAT = ยอด × 7 / 107 · ก่อน VAT = ส่วนต่าง · ยอดจ่ายจริง = ยอดที่กรอก — กติกาเดียวกับใบแจ้งหนี้
         // ภาษีหัก ณ ที่จ่ายไม่เกี่ยวกับรายจ่าย — ส่ง 0 แล้วใช้แค่ ก่อน VAT / VAT / ยอดรวม
         DocumentTotals totals = DocumentTotals.compute(amount, mode, VAT_RATE, BigDecimal.ZERO);
         e.setAmount(amount);

@@ -84,6 +84,7 @@ export class ExpenseForm implements OnInit {
   private readonly value = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
 
   // คิดเป็นจำนวนเต็มสตางค์ด้วยกฎเดียวกับ backend (document/DocumentTotals.java) ยอดบนฟอร์มจึงตรงกับที่บันทึก
+  // รวม VAT แล้ว: VAT = ยอด × 7 / 107 · ก่อน VAT = ส่วนต่าง · จ่ายจริง = ยอดที่กรอก
   // ภาษีหัก ณ ที่จ่ายไม่เกี่ยวกับรายจ่าย — ส่งอัตรา 0 แล้วใช้แค่ ก่อน VAT / VAT / ยอดรวม
   private readonly totals = computed(() => {
     const d = decimal(this.value().amount);

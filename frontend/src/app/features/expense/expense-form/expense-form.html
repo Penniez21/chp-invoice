@@ -63,7 +63,7 @@
           <!-- VAT: 7% เสมอ เลือกแค่ว่ายอดที่กรอกรวม VAT มาแล้วหรือยัง แล้วคิดให้ทันทีใต้ปุ่ม -->
           <div>
             <span class="lbl">ภาษีมูลค่าเพิ่ม (VAT {{ vatRate }}%)</span>
-            <div class="grid grid-cols-3 gap-2" role="radiogroup" aria-label="วิธีคิดภาษีมูลค่าเพิ่ม">
+            <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-label="วิธีคิดภาษีมูลค่าเพิ่ม">
               @for (m of vatModes; track m.value) {
                 <button type="button" role="radio" [attr.aria-checked]="form.controls.vatMode.value === m.value"
                         (click)="pickVatMode(m.value)" [title]="m.hint"

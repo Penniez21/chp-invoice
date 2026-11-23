@@ -12,7 +12,7 @@ export interface ExpenseRequest {
   description: string;
   /** ยอดที่กรอก — รวม VAT แล้วหรือยังดูที่ vatMode */
   amount: number;
-  /** INCLUDED = ยอดรวม VAT แล้ว · EXCLUDED = บวก VAT 7% เพิ่ม · NONE = ไม่มี VAT */
+  /** INCLUDED = ยอดรวม VAT แล้ว (VAT = ยอด × 7/107) · NONE = ไม่มี VAT — รายจ่ายไม่ใช้ EXCLUDED */
   vatMode: VatMode;
   note?: string | null;
 }
