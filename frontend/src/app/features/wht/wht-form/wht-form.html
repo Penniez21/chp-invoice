@@ -297,12 +297,15 @@
 
                   <div>
                     <span class="lbl">เงื่อนไข <span class="text-red-500">*</span></span>
-                    <div class="flex flex-wrap gap-x-6 gap-y-2 pt-1 text-sm text-ink">
+                    <!-- ปุ่มแตะเลือกแบบเดียวกับวิธีคิด VAT / หมวดรายจ่าย (radio ของเบราว์เซอร์ไม่เข้ากับธีม)
+                         ป้ายไม่ตัดคำ — จอแคบปุ่มขึ้นแถวใหม่แทน (เดิมบนมือถือ "ออกให้ตลอด|ไป" แตกกลางคำ) -->
+                    <div class="flex flex-wrap gap-2" role="radiogroup" aria-label="เงื่อนไขการหักภาษี">
                       @for (k of conditions; track k.value) {
-                        <label class="flex cursor-pointer items-center gap-2">
-                          <input type="radio" formControlName="condition" [value]="k.value" class="h-4 w-4 accent-[var(--color-primary)]" />
+                        <button type="button" role="radio" [attr.aria-checked]="v?.condition === k.value" (click)="setCondition(i, k.value)"
+                                class="min-h-[2.75rem] flex-1 basis-[6.5rem] whitespace-nowrap rounded-xl border px-3 py-2 text-xs leading-tight transition sm:text-sm"
+                                [class]="v?.condition === k.value ? 'border-primary bg-primary-soft font-semibold text-primary-dark' : 'border-line text-ink-soft hover:border-primary/60'">
                           {{ k.label }}
-                        </label>
+                        </button>
                       }
                     </div>
                   </div>

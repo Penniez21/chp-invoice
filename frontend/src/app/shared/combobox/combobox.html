@@ -23,7 +23,7 @@
 
   <!-- popover="manual" — คุมการเปิด/ปิดเอง เพราะ light-dismiss ของ auto จะปิดทันทีที่คลิกช่องกรอก -->
   <div #pop popover="manual" class="combo__list">
-    @if (filtered().length) {
+    @if (items().length) {
       @for (o of filtered(); track o.value; let i = $index) {
         <button type="button" class="combo__opt"
                 [attr.data-active]="i === activeIndex()"
@@ -35,6 +35,18 @@
           <span class="min-w-0 flex-1 text-left leading-snug [overflow-wrap:anywhere]">{{ o.label }}</span>
           @if (o.hint) { <span class="combo__hint">{{ o.hint }}</span> }
           @if (o.value === current()) { <span class="combo__check">✓</span> }
+        </button>
+      }
+      <!-- allowCustom: ใช้คำที่พิมพ์เป็นชื่อใหม่ — ดัชนีต่อจากรายการที่ค้นเจอ -->
+      @if (customOption(); as c) {
+        @let i = filtered().length;
+        <button type="button" class="combo__opt"
+                [attr.data-active]="i === activeIndex()"
+                [class.combo__opt--active]="i === activeIndex()"
+                (mouseenter)="activeIndex.set(i)"
+                (click)="pick(c)">
+          <span class="min-w-0 flex-1 text-left leading-snug [overflow-wrap:anywhere]">＋ ใช้ “{{ c.label }}”</span>
+          <span class="combo__hint">{{ customHint() }}</span>
         </button>
       }
     } @else {

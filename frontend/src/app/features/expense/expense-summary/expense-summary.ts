@@ -72,7 +72,7 @@ export class ExpenseSummaryPage {
     const map = new Map<string, DayGroup & { satang: number }>();
     for (const e of this.entries()) {
       const g = map.get(e.expenseDate) ?? { date: e.expenseDate, total: 0, satang: 0, entries: [] };
-      g.satang += Math.round(e.amount * 100);
+      g.satang += Math.round(e.total * 100);
       g.total = g.satang / 100;
       g.entries.push(e);
       map.set(e.expenseDate, g);

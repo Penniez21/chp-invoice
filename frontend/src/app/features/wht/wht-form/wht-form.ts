@@ -206,6 +206,10 @@ export class WhtForm implements OnInit {
     this.items.at(i).get('incomeType')?.markAsTouched();
   }
 
+  protected setCondition(i: number, c: WhtCondition): void {
+    this.items.at(i).patchValue({ condition: c });
+  }
+
   protected onRateChange(i: number): void {
     const g = this.items.at(i);
     if (g.get('taxRate')?.value !== 'PROGRESSIVE') g.patchValue({ tax: null });

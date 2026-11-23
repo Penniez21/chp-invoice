@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { VatMode } from '../../shared/document/vat';
 
 export type ExpenseCategory = 'MATERIAL' | 'LABOR' | 'TRANSPORT' | 'EQUIPMENT' | 'FUEL' | 'FOOD' | 'UTILITY' | 'OTHER';
 
@@ -9,12 +10,20 @@ export interface ExpenseRequest {
   project: string;
   category: ExpenseCategory;
   description: string;
+  /** ยอดที่กรอก — รวม VAT แล้วหรือยังดูที่ vatMode */
   amount: number;
+  /** INCLUDED = ยอดรวม VAT แล้ว · EXCLUDED = บวก VAT 7% เพิ่ม · NONE = ไม่มี VAT */
+  vatMode: VatMode;
   note?: string | null;
 }
 
 export interface Expense extends ExpenseRequest {
   id: number;
+  vatRate: number;
+  beforeVat: number;
+  vatAmount: number;
+  /** ยอดจ่ายจริง (รวม VAT) — ยอดที่หน้าสรุปรวม */
+  total: number;
   createdAt: string;
 }
 
@@ -27,6 +36,8 @@ export interface ExpenseSummary {
   month: number | null;
   project: string | null;
   total: number;
+  /** VAT รวมของช่วงนี้ (ภาษีซื้อ) */
+  vat: number;
   count: number;
   /** key: yyyy-MM-dd (DAY) · yyyy-MM (MONTH) · yyyy (YEAR) — ปี ค.ศ. */
   buckets: { key: string; total: number; count: number }[];

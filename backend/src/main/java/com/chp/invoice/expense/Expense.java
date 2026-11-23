@@ -1,5 +1,6 @@
 package com.chp.invoice.expense;
 
+import com.chp.invoice.quotation.VatMode;
 import jakarta.persistence.*;
 
 import java.math.BigDecimal;
@@ -29,8 +30,26 @@ public class Expense {
     @Column(nullable = false)
     private String description;
 
+    /** ยอดที่ผู้ใช้กรอก — รวม VAT แล้วหรือยัง ดูที่ vatMode */
     @Column(nullable = false, precision = 14, scale = 2)
     private BigDecimal amount = BigDecimal.ZERO;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "vat_mode", nullable = false, length = 10)
+    private VatMode vatMode = VatMode.NONE;
+
+    @Column(name = "vat_rate", nullable = false, precision = 5, scale = 2)
+    private BigDecimal vatRate = new BigDecimal("7.00");
+
+    /** ยอดก่อน VAT · VAT · ยอดจ่ายจริง — คิดจาก amount + vatMode (ดู document.DocumentTotals) */
+    @Column(name = "before_vat", nullable = false, precision = 14, scale = 2)
+    private BigDecimal beforeVat = BigDecimal.ZERO;
+
+    @Column(name = "vat_amount", nullable = false, precision = 14, scale = 2)
+    private BigDecimal vatAmount = BigDecimal.ZERO;
+
+    @Column(name = "total", nullable = false, precision = 14, scale = 2)
+    private BigDecimal total = BigDecimal.ZERO;
 
     @Column(length = 1000)
     private String note;
@@ -65,6 +84,16 @@ public class Expense {
     public void setDescription(String description) { this.description = description; }
     public BigDecimal getAmount() { return amount; }
     public void setAmount(BigDecimal amount) { this.amount = amount; }
+    public VatMode getVatMode() { return vatMode; }
+    public void setVatMode(VatMode vatMode) { this.vatMode = vatMode; }
+    public BigDecimal getVatRate() { return vatRate; }
+    public void setVatRate(BigDecimal vatRate) { this.vatRate = vatRate; }
+    public BigDecimal getBeforeVat() { return beforeVat; }
+    public void setBeforeVat(BigDecimal beforeVat) { this.beforeVat = beforeVat; }
+    public BigDecimal getVatAmount() { return vatAmount; }
+    public void setVatAmount(BigDecimal vatAmount) { this.vatAmount = vatAmount; }
+    public BigDecimal getTotal() { return total; }
+    public void setTotal(BigDecimal total) { this.total = total; }
     public String getNote() { return note; }
     public void setNote(String note) { this.note = note; }
     public LocalDateTime getCreatedAt() { return createdAt; }

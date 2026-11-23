@@ -1,6 +1,7 @@
 package com.chp.invoice.expense.dto;
 
 import com.chp.invoice.expense.ExpenseCategory;
+import com.chp.invoice.quotation.VatMode;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
@@ -20,6 +21,8 @@ public record ExpenseRequest(
         @NotNull(message = "กรุณากรอกจำนวนเงิน")
         @DecimalMin(value = "0.01", message = "จำนวนเงินต้องมากกว่า 0")
         @DecimalMax(value = "999999999999.99", message = "จำนวนเงินมากเกินไป") BigDecimal amount,
+        /** ยอดที่กรอกรวม VAT แล้ว / ยังไม่รวม (บวกเพิ่ม) / ไม่มี VAT — ไม่ส่งมา = ไม่มี VAT */
+        VatMode vatMode,
         @Size(max = 1000, message = "หมายเหตุยาวเกินไป") String note
 ) {
 }

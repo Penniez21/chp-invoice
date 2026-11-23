@@ -5,6 +5,8 @@ import com.chp.invoice.expense.dto.ExpenseSummaryResponse;
 import com.chp.invoice.expense.dto.ExpenseSummaryResponse.Bucket;
 import com.chp.invoice.expense.dto.ExpenseSummaryResponse.CategoryTotal;
 import com.chp.invoice.expense.dto.ExpenseSummaryResponse.ProjectTotal;
+import com.chp.invoice.document.DocumentTotals;
+import com.chp.invoice.quotation.VatMode;
 import com.chp.invoice.web.BadRequestException;
 import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Service;
@@ -24,6 +26,9 @@ import java.util.stream.Collectors;
  */
 @Service
 public class ExpenseService {
+
+    /** VAT ของรายจ่ายเป็น 7% เสมอ — ผู้ใช้เลือกแค่ว่ายอดที่กรอกรวม VAT แล้วหรือยัง */
+    private static final BigDecimal VAT_RATE = new BigDecimal("7.00");
 
     /** ช่วงวันที่เมื่อไม่ได้ระบุ — ส่งค่าจริงเสมอ (ดูเหตุผลที่ ExpenseRepository) */
     private static final LocalDate MIN_DATE = LocalDate.of(1900, 1, 1);
@@ -147,7 +152,7 @@ public class ExpenseService {
                 .toList();
 
         return new ExpenseSummaryResponse(group.name(), year, month, trimOrNull(project),
-                sum(rows), rows.size(), buckets, byCategory, byProject);
+                sum(rows), sumVat(rows), rows.size(), buckets, byCategory, byProject);
     }
 
     private void apply(Expense e, ExpenseRequest req) {
@@ -155,12 +160,26 @@ public class ExpenseService {
         e.setProject(req.project().trim());
         e.setCategory(req.category() == null ? ExpenseCategory.OTHER : req.category());
         e.setDescription(req.description().trim());
-        e.setAmount(req.amount().setScale(2, RoundingMode.HALF_UP));
+        BigDecimal amount = req.amount().setScale(2, RoundingMode.HALF_UP);
+        VatMode mode = req.vatMode() == null ? VatMode.NONE : req.vatMode();
+        // ภาษีหัก ณ ที่จ่ายไม่เกี่ยวกับรายจ่าย — ส่ง 0 แล้วใช้แค่ ก่อน VAT / VAT / ยอดรวม
+        DocumentTotals totals = DocumentTotals.compute(amount, mode, VAT_RATE, BigDecimal.ZERO);
+        e.setAmount(amount);
+        e.setVatMode(mode);
+        e.setVatRate(VAT_RATE);
+        e.setBeforeVat(totals.beforeVat());
+        e.setVatAmount(totals.vatAmount());
+        e.setTotal(totals.grandTotal());
         e.setNote(trimOrNull(req.note()));
     }
 
+    /** ยอดที่จ่ายจริง (รวม VAT แล้ว) — รายจ่ายที่ไม่มี VAT total = amount จึงรวมได้ตรง ๆ */
     private static BigDecimal sum(List<Expense> list) {
-        return list.stream().map(Expense::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2, RoundingMode.HALF_UP);
+        return list.stream().map(Expense::getTotal).reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private static BigDecimal sumVat(List<Expense> list) {
+        return list.stream().map(Expense::getVatAmount).reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2, RoundingMode.HALF_UP);
     }
 
     private static String trimOrNull(String v) {

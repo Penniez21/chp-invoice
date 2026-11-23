@@ -1,6 +1,7 @@
 import {
   Component,
   ElementRef,
+  booleanAttribute,
   computed,
   forwardRef,
   inject,
@@ -24,6 +25,9 @@ export interface ComboOption {
  * ใช้ได้ 2 แบบเหมือน app-switch
  *   <app-combobox [options]="opts" [value]="v" (valueChange)="onPick($event)" />
  *   <app-combobox [options]="opts" formControlName="province" />
+ *
+ * allowCustom: พิมพ์ชื่อที่ไม่มีในรายการได้ (เช่น โครงการใหม่) — มีแถว "＋ ใช้ “…”" ท้ายรายการ
+ * และแตะที่อื่น / กด Tab แล้วเก็บคำที่พิมพ์ไว้ ไม่ทิ้งเหมือนโหมดเลือกอย่างเดียว
  *
  * รายการอยู่ใน popover (top layer) จึงไม่โดน overflow/stacking context ของการ์ดครอบ
  */
@@ -49,6 +53,9 @@ export class Combobox implements ControlValueAccessor {
   readonly placeholder = input('— เลือก —');
   readonly disabled = input(false);
   readonly emptyText = input('ไม่พบรายการที่ตรงกับคำค้น');
+  readonly allowCustom = input(false, { transform: booleanAttribute });
+  /** ข้อความรองของแถวชื่อใหม่ (allowCustom) */
+  readonly customHint = input('ชื่อใหม่');
 
   readonly valueChange = output<string>();
 
@@ -63,9 +70,11 @@ export class Combobox implements ControlValueAccessor {
   protected readonly current = computed(() => this.formValue() ?? this.value());
   protected readonly isDisabled = computed(() => this.cvaDisabled() || this.disabled());
 
-  protected readonly selectedLabel = computed(
-    () => this.options().find((o) => o.value === this.current())?.label ?? ''
-  );
+  protected readonly selectedLabel = computed(() => {
+    const hit = this.options().find((o) => o.value === this.current());
+    // allowCustom: ชื่อที่พิมพ์เองไม่มีในรายการ — แสดงตามที่เก็บไว้
+    return hit?.label ?? (this.allowCustom() ? this.current() : '');
+  });
 
   /** ค้นหาจากทั้ง label และ hint แบบไม่สนตัวพิมพ์ */
   protected readonly filtered = computed(() => {
@@ -75,6 +84,24 @@ export class Combobox implements ControlValueAccessor {
       (o) => o.label.toLowerCase().includes(q) || (o.hint ?? '').toLowerCase().includes(q)
     );
   });
+
+  /** แถวชื่อใหม่ — มีเมื่อเปิด allowCustom และคำที่พิมพ์ไม่ตรงกับชื่อในรายการพอดี */
+  protected readonly customOption = computed<ComboOption | null>(() => {
+    const q = this.query().trim();
+    if (!this.allowCustom() || !q || this.exactMatch(q)) return null;
+    return { value: q, label: q };
+  });
+
+  /** แถวที่เลื่อนด้วยลูกศร/กด Enter ได้ = ที่ค้นเจอ + แถวชื่อใหม่ (อยู่ท้ายสุด ให้ชื่อเดิมมาก่อน ยอดสรุปจะได้ไม่แตกเป็นหลายชื่อ) */
+  protected readonly items = computed(() => {
+    const custom = this.customOption();
+    return custom ? [...this.filtered(), custom] : this.filtered();
+  });
+
+  private exactMatch(text: string): ComboOption | undefined {
+    const t = text.trim().toLowerCase();
+    return this.options().find((o) => o.label.trim().toLowerCase() === t);
+  }
 
   private onChange: (v: string) => void = () => {};
   private onTouched: () => void = () => {};
@@ -118,6 +145,7 @@ export class Combobox implements ControlValueAccessor {
     const target = e.target as Node;
     if (this.el.nativeElement.contains(target)) return;
     if (this.pop().nativeElement.contains(target)) return;
+    this.commitTyped();
     this.close();
   }
 
@@ -130,7 +158,7 @@ export class Combobox implements ControlValueAccessor {
 
   protected onKey(e: KeyboardEvent): void {
     if (this.isDisabled()) return;
-    const list = this.filtered();
+    const list = this.items();
 
     switch (e.key) {
       case 'ArrowDown':
@@ -159,17 +187,29 @@ export class Combobox implements ControlValueAccessor {
         }
         break;
       case 'Tab':
+        this.commitTyped();
         this.close();
         break;
     }
   }
 
   protected pick(opt: ComboOption): void {
-    if (this.usedInForm) this.formValue.set(opt.value);
-    this.onChange(opt.value);
-    this.valueChange.emit(opt.value);
+    this.choose(opt.value);
     this.close();
     this.field().nativeElement.blur();
+  }
+
+  private choose(v: string): void {
+    if (this.usedInForm) this.formValue.set(v);
+    this.onChange(v);
+    this.valueChange.emit(v);
+  }
+
+  /** allowCustom: ออกจากช่องโดยไม่ได้แตะเลือก — เก็บคำที่พิมพ์ไว้ (ตรงกับชื่อในรายการก็ใช้ชื่อนั้น) · Esc ยังเป็นการยกเลิก */
+  private commitTyped(): void {
+    const q = this.query().trim();
+    if (!this.allowCustom() || !this.open() || !q) return;
+    this.choose(this.exactMatch(q)?.value ?? q);
   }
 
   /** ล้างค่าที่เลือกไว้ */

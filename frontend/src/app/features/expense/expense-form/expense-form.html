@@ -22,11 +22,35 @@
     }
 
     <form [formGroup]="form" (ngSubmit)="save()" novalidate class="card animate-in p-4 sm:p-6 xl:p-8">
-      <!-- ลำดับใน DOM = ลำดับบนมือถือ (เงิน → รายการ → หมวด → โครงการ → วันที่ → หมายเหตุ)
-           จอคอม: คอลัมน์ซ้าย = สิ่งที่จ่าย · คอลัมน์ขวา = จ่ายให้โครงการไหน เมื่อไร -->
+      <!-- ลำดับใน DOM = ลำดับบนมือถือ (โครงการ → เงิน → VAT → รายการ → หมวด → วันที่ → หมายเหตุ)
+           จอคอม: โครงการเต็มความกว้างบนสุด · คอลัมน์ซ้าย = สิ่งที่จ่าย · คอลัมน์ขวา = จ่ายเมื่อไร + หมายเหตุ -->
+      <!-- โครงการ: บนสุดเต็มความกว้าง — เลือกก่อนแล้วกรอกหลายรายการของโครงการเดียวกันต่อได้ ("บันทึกแล้วเพิ่มต่อ" คงไว้ให้)
+           แตะแล้วรายชื่อเด้งลงมาให้ค้น/เลือก (รวมชื่อโครงการในใบแจ้งหนี้/ใบเสร็จ/ใบเสนอราคา) หรือพิมพ์ชื่อโครงการใหม่ · โครงการล่าสุดเป็นปุ่มแตะ
+           ใช้ div ไม่ใช่ label — รายการตัวเลือกอยู่ใน combobox ถ้าครอบด้วย label การแตะตัวเลือกจะถูกส่งต่อไปที่ช่องกรอก -->
+      <div class="mb-5 xl:mb-8">
+        <div class="block">
+          <span class="lbl">โครงการ <span class="text-red-500">*</span></span>
+          <app-combobox formControlName="project" [options]="projectOptions()" allowCustom customHint="โครงการใหม่"
+                        placeholder="แตะเพื่อเลือก หรือพิมพ์ชื่อโครงการใหม่"
+                        emptyText="ยังไม่มีโครงการ — พิมพ์ชื่อเพื่อเพิ่มใหม่" />
+          @if (form.controls.project.touched && form.controls.project.invalid) { <span class="err">กรุณาระบุโครงการ</span> }
+        </div>
+        @if (recent().length) {
+          <div class="mt-2 flex flex-wrap gap-2">
+            @for (p of recent(); track p) {
+              <button type="button" (click)="pickProject(p)"
+                      class="max-w-full truncate rounded-full border px-3 py-1.5 text-xs transition"
+                      [class]="form.controls.project.value === p ? 'border-primary bg-primary-soft font-semibold text-primary-dark' : 'border-line text-ink-soft hover:border-primary/60'">
+                {{ p }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+
       <div class="space-y-5 xl:grid xl:grid-cols-2 xl:gap-x-10 xl:space-y-0">
 
-        <!-- ===== ซ้าย: จำนวนเงิน · รายการ · หมวด ===== -->
+        <!-- ===== ซ้าย: จำนวนเงิน · VAT · รายการ · หมวด ===== -->
         <div class="space-y-5">
           <!-- จำนวนเงิน — ช่องใหญ่สุด ใส่ก่อนก็ได้ แป้นตัวเลขขึ้นทันทีบนมือถือ -->
           <label class="block">
@@ -35,6 +59,39 @@
                    class="inp !py-3 text-right text-2xl font-bold" />
             @if (form.controls.amount.touched && form.controls.amount.invalid) { <span class="err">กรุณากรอกจำนวนเงินมากกว่า 0</span> }
           </label>
+
+          <!-- VAT: 7% เสมอ เลือกแค่ว่ายอดที่กรอกรวม VAT มาแล้วหรือยัง แล้วคิดให้ทันทีใต้ปุ่ม -->
+          <div>
+            <span class="lbl">ภาษีมูลค่าเพิ่ม (VAT {{ vatRate }}%)</span>
+            <div class="grid grid-cols-3 gap-2" role="radiogroup" aria-label="วิธีคิดภาษีมูลค่าเพิ่ม">
+              @for (m of vatModes; track m.value) {
+                <button type="button" role="radio" [attr.aria-checked]="form.controls.vatMode.value === m.value"
+                        (click)="pickVatMode(m.value)" [title]="m.hint"
+                        class="min-h-[2.75rem] rounded-xl border px-2 py-2 text-xs leading-tight transition"
+                        [class]="form.controls.vatMode.value === m.value ? 'border-primary bg-primary-soft font-semibold text-primary-dark' : 'border-line text-ink-soft hover:border-primary/60'">
+                  {{ m.label }}
+                </button>
+              }
+            </div>
+            @if (form.controls.vatMode.value === 'NONE') {
+              <span class="mt-2 block text-xs text-ink-soft">{{ vatHint() }}</span>
+            } @else {
+              <div class="mt-2 space-y-1 rounded-xl bg-surface px-3 py-2.5 text-sm">
+                <div class="flex items-baseline justify-between gap-3">
+                  <span class="text-ink-soft">ก่อน VAT</span>
+                  <span class="whitespace-nowrap font-semibold text-ink">฿ {{ money(beforeVat()) }}</span>
+                </div>
+                <div class="flex items-baseline justify-between gap-3">
+                  <span class="text-ink-soft">VAT {{ vatRate }}%</span>
+                  <span class="whitespace-nowrap font-semibold text-ink">฿ {{ money(vatAmount()) }}</span>
+                </div>
+                <div class="flex items-baseline justify-between gap-3 border-t border-line pt-1">
+                  <span class="font-medium text-ink">รวมจ่ายจริง</span>
+                  <span class="whitespace-nowrap font-bold text-primary-dark">฿ {{ money(grandTotal()) }}</span>
+                </div>
+              </div>
+            }
+          </div>
 
           <label class="block">
             <span class="lbl">รายการที่จ่าย <span class="text-red-500">*</span></span>
@@ -59,31 +116,8 @@
           </div>
         </div>
 
-        <!-- ===== ขวา: โครงการ · วันที่ · หมายเหตุ ===== -->
+        <!-- ===== ขวา: วันที่ · หมายเหตุ ===== -->
         <div class="space-y-5">
-          <!-- โครงการ: พิมพ์เองได้ หรือเลือกจากรายชื่อ (รวมชื่อโครงการในใบแจ้งหนี้/ใบเสร็จ/ใบเสนอราคา) · โครงการล่าสุดเป็นปุ่มแตะ -->
-          <div>
-            <label class="block">
-              <span class="lbl">โครงการ <span class="text-red-500">*</span></span>
-              <input formControlName="project" class="inp" list="expense-projects" maxlength="255" placeholder="พิมพ์หรือเลือกชื่อโครงการ" />
-              <datalist id="expense-projects">
-                @for (p of projects(); track p) { <option [value]="p"></option> }
-              </datalist>
-              @if (form.controls.project.touched && form.controls.project.invalid) { <span class="err">กรุณาระบุโครงการ</span> }
-            </label>
-            @if (recent().length) {
-              <div class="mt-2 flex flex-wrap gap-2">
-                @for (p of recent(); track p) {
-                  <button type="button" (click)="pickProject(p)"
-                          class="max-w-full truncate rounded-full border px-3 py-1.5 text-xs transition"
-                          [class]="form.controls.project.value === p ? 'border-primary bg-primary-soft font-semibold text-primary-dark' : 'border-line text-ink-soft hover:border-primary/60'">
-                    {{ p }}
-                  </button>
-                }
-              </div>
-            }
-          </div>
-
           <div class="block">
             <span class="lbl">วันที่จ่าย (พ.ศ.) <span class="text-red-500">*</span></span>
             <app-date-picker formControlName="expenseDate" buddhistEra ariaLabel="วันที่จ่าย" />

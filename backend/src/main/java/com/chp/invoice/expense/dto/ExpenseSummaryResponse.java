@@ -17,6 +17,8 @@ public record ExpenseSummaryResponse(
         Integer month,
         String project,
         BigDecimal total,
+        /** VAT รวมของช่วงนี้ (ภาษีซื้อ) — รวมจากรายจ่ายที่ระบุว่ามี VAT เท่านั้น */
+        BigDecimal vat,
         long count,
         List<Bucket> buckets,
         List<CategoryTotal> byCategory,

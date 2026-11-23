@@ -1,13 +1,17 @@
-import { Component, ElementRef, OnInit, inject, input, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, OnInit, computed, inject, input, signal, viewChild } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ExpenseCategory, ExpenseRequest, ExpenseService } from '../expense.service';
 import { Spinner } from '../../../shared/spinner/spinner';
 import { DatePicker } from '../../../shared/date-picker/date-picker';
+import { Combobox, ComboOption } from '../../../shared/combobox/combobox';
 import { ToastService } from '../../../shared/toast/toast.service';
 import { ConfirmService } from '../../../shared/confirm/confirm.service';
 import { apiErrorMessage } from '../../../core/api-error';
-import { EXPENSE_CATEGORIES, money, todayIso } from '../expense-options';
+import { EXPENSE_CATEGORIES, EXPENSE_VAT_MODES, money, todayIso, vatModeOf } from '../expense-options';
+import { VAT_RATE, VatMode, documentTotals } from '../../../shared/document/vat';
+import { baht, decimal, toSatang } from '../../../shared/money';
 
 /** โครงการที่ใช้ล่าสุด (สูงสุด 4) — ความสะดวกเฉพาะเครื่องนี้ เก็บใน localStorage ได้ไม่ได้ก็ไม่เป็นไร */
 const RECENT_KEY = 'chp_recent_expense_projects';
@@ -34,7 +38,7 @@ function rememberProject(p: string): void {
  */
 @Component({
   selector: 'app-expense-form',
-  imports: [ReactiveFormsModule, Spinner, DatePicker],
+  imports: [ReactiveFormsModule, Spinner, DatePicker, Combobox],
   templateUrl: './expense-form.html',
 })
 export class ExpenseForm implements OnInit {
@@ -51,7 +55,10 @@ export class ExpenseForm implements OnInit {
   private readonly descriptionInput = viewChild<ElementRef<HTMLInputElement>>('descriptionInput');
 
   protected readonly categories = EXPENSE_CATEGORIES;
+  protected readonly vatModes = EXPENSE_VAT_MODES;
+  protected readonly vatRate = VAT_RATE;
   protected readonly projects = signal<string[]>([]);
+  protected readonly projectOptions = computed<ComboOption[]>(() => this.projects().map((p) => ({ value: p, label: p })));
   protected readonly recent = signal<string[]>(readRecent());
   protected readonly editingId = signal<number | null>(null);
   protected readonly loadingItem = signal(false);
@@ -70,8 +77,22 @@ export class ExpenseForm implements OnInit {
     category: ['MATERIAL' as ExpenseCategory],
     description: ['', [Validators.required, Validators.maxLength(255)]],
     amount: [null as number | null, [Validators.required, Validators.min(0.01)]],
+    vatMode: ['NONE' as VatMode],
     note: ['', [Validators.maxLength(1000)]],
   });
+
+  private readonly value = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
+
+  // คิดเป็นจำนวนเต็มสตางค์ด้วยกฎเดียวกับ backend (document/DocumentTotals.java) ยอดบนฟอร์มจึงตรงกับที่บันทึก
+  // ภาษีหัก ณ ที่จ่ายไม่เกี่ยวกับรายจ่าย — ส่งอัตรา 0 แล้วใช้แค่ ก่อน VAT / VAT / ยอดรวม
+  private readonly totals = computed(() => {
+    const d = decimal(this.value().amount);
+    return documentTotals(toSatang(d.units, d.scale), this.value().vatMode, VAT_RATE, 0);
+  });
+  protected readonly beforeVat = computed(() => baht(this.totals().beforeVat));
+  protected readonly vatAmount = computed(() => baht(this.totals().vat));
+  protected readonly grandTotal = computed(() => baht(this.totals().grand));
+  protected readonly vatHint = computed(() => vatModeOf(this.value().vatMode).hint);
 
   ngOnInit(): void {
     this.service.projects().subscribe({ next: (l) => this.projects.set(l), error: () => {} });
@@ -85,6 +106,10 @@ export class ExpenseForm implements OnInit {
 
   protected pickCategory(c: ExpenseCategory): void {
     this.form.patchValue({ category: c });
+  }
+
+  protected pickVatMode(m: VatMode): void {
+    this.form.patchValue({ vatMode: m });
   }
 
   protected save(addAnother = false): void {
@@ -101,6 +126,7 @@ export class ExpenseForm implements OnInit {
       category: raw.category,
       description: raw.description.trim(),
       amount: Number(raw.amount),
+      vatMode: raw.vatMode,
       note: raw.note.trim() || null,
     };
     this.saving.set(true);
@@ -114,14 +140,14 @@ export class ExpenseForm implements OnInit {
         if (addAnother && !id) {
           // กรอกต่อ: เก็บวันที่ โครงการ หมวด ไว้ ล้างเฉพาะรายการ/เงิน/หมายเหตุ แล้วโฟกัสช่องรายการ
           this.savedCount.update((n) => n + 1);
-          this.toast.success('บันทึกแล้ว', `${res.description} · ฿ ${money(res.amount)}`);
+          this.toast.success('บันทึกแล้ว', `${res.description} · ฿ ${money(res.total)}`);
           this.form.patchValue({ description: '', amount: null, note: '' });
           this.form.controls.description.markAsUntouched();
           this.form.controls.amount.markAsUntouched();
           this.descriptionInput()?.nativeElement.focus();
           return;
         }
-        this.toast.success(id ? 'แก้ไขรายจ่ายแล้ว' : 'บันทึกรายจ่ายแล้ว', `${res.description} · ฿ ${money(res.amount)}`);
+        this.toast.success(id ? 'แก้ไขรายจ่ายแล้ว' : 'บันทึกรายจ่ายแล้ว', `${res.description} · ฿ ${money(res.total)}`);
         this.backToSummary(res.expenseDate);
       },
       error: (err) => {
@@ -178,6 +204,7 @@ export class ExpenseForm implements OnInit {
           category: e.category,
           description: e.description,
           amount: e.amount,
+          vatMode: e.vatMode ?? 'NONE',
           note: e.note ?? '',
         });
         this.loadingItem.set(false);

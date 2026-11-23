@@ -34,17 +34,22 @@ class ExpenseControllerTest {
     @Autowired
     private ObjectMapper om;
 
-    private long add(String date, String project, String category, String description, double amount) throws Exception {
+    private long add(String date, String project, String category, String description, double amount, String vatMode) throws Exception {
         Map<String, Object> b = new HashMap<>();
         b.put("expenseDate", date);
         b.put("project", project);
         if (category != null) b.put("category", category);
         b.put("description", description);
         b.put("amount", amount);
+        if (vatMode != null) b.put("vatMode", vatMode);
         String res = mvc.perform(post("/api/expenses").contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsString(b)))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         return om.readTree(res).get("id").asLong();
+    }
+
+    private long add(String date, String project, String category, String description, double amount) throws Exception {
+        return add(date, project, category, description, amount, null);
     }
 
     @Test
@@ -156,5 +161,40 @@ class ExpenseControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasItem("โครงการจากรายจ่าย")))
                 .andExpect(jsonPath("$", hasItem("โครงการจากใบแจ้งหนี้")));
+    }
+
+    @Test
+    void vat_isSevenPercent_includedOrAdded_andSummedInSummary() throws Exception {
+        String p = "โครงการทดสอบ VAT";
+        // รวม VAT แล้ว: 10,700 = ก่อน VAT 10,000 + VAT 700 · ยอดจ่ายจริงเท่ากับที่กรอก
+        long included = add("2036-04-01", p, "MATERIAL", "ค่าวัสดุมีใบกำกับ", 10700, "INCLUDED");
+        mvc.perform(get("/api/expenses/{id}", included))
+                .andExpect(jsonPath("$.vatMode").value("INCLUDED"))
+                .andExpect(jsonPath("$.vatRate").value(7.00))
+                .andExpect(jsonPath("$.amount").value(10700.00))
+                .andExpect(jsonPath("$.beforeVat").value(10000.00))
+                .andExpect(jsonPath("$.vatAmount").value(700.00))
+                .andExpect(jsonPath("$.total").value(10700.00));
+
+        // ยังไม่รวม VAT: กรอก 10,000 → บวก VAT 700 → จ่ายจริง 10,700
+        long excluded = add("2036-04-02", p, "EQUIPMENT", "ค่าเช่าเครื่องมือ", 10000, "EXCLUDED");
+        mvc.perform(get("/api/expenses/{id}", excluded))
+                .andExpect(jsonPath("$.beforeVat").value(10000.00))
+                .andExpect(jsonPath("$.vatAmount").value(700.00))
+                .andExpect(jsonPath("$.total").value(10700.00));
+
+        // ไม่ส่ง vatMode = ไม่มี VAT (ของเดิมที่บันทึกไว้ก่อนมีช่องนี้ก็ถือแบบนี้)
+        long none = add("2036-04-03", p, "LABOR", "ค่าแรง", 500, null);
+        mvc.perform(get("/api/expenses/{id}", none))
+                .andExpect(jsonPath("$.vatMode").value("NONE"))
+                .andExpect(jsonPath("$.vatAmount").value(0.00))
+                .andExpect(jsonPath("$.total").value(500.00));
+
+        // หน้าสรุปรวมยอดจ่ายจริง และรวม VAT ของช่วงนั้นไว้ด้วย
+        mvc.perform(get("/api/expenses/summary").param("group", "MONTH").param("year", "2036").param("project", p))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(21900.00))
+                .andExpect(jsonPath("$.vat").value(1400.00))
+                .andExpect(jsonPath("$.count").value(3));
     }
 }

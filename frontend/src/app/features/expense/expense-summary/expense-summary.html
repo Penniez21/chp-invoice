@@ -51,7 +51,7 @@
     <section class="animate-in mb-4 rounded-2xl px-5 py-4 text-white shadow-sm xl:col-start-2 xl:mb-0" style="background: var(--grad-brand)" [class.opacity-60]="loading()">
       <p class="text-sm/5 opacity-90">รวมรายจ่าย · {{ periodLabel() }}{{ project() ? ' · ' + project() : '' }}</p>
       <p class="mt-0.5 whitespace-nowrap text-3xl font-bold tracking-tight">฿ {{ money(s.total) }}</p>
-      <p class="text-sm opacity-90">{{ s.count }} รายการ</p>
+      <p class="text-sm opacity-90">{{ s.count }} รายการ@if (s.vat > 0) { <span> · รวม VAT ฿ {{ money(s.vat) }}</span> }</p>
     </section>
 
     @if (s.count === 0) {
@@ -83,10 +83,10 @@
                       <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-surface text-lg" [title]="c.label">{{ c.icon }}</span>
                       <span class="min-w-0 flex-1">
                         <span class="block truncate text-sm font-medium text-ink">{{ e.description }}</span>
-                        <span class="block truncate text-xs text-ink-soft">{{ c.label }}{{ project() ? '' : ' · ' + e.project }}</span>
+                        <span class="block truncate text-xs text-ink-soft">{{ c.label }}{{ project() ? '' : ' · ' + e.project }}{{ e.vatAmount ? ' · VAT ฿ ' + money(e.vatAmount) : '' }}</span>
                         @if (e.note) { <span class="block truncate text-xs text-ink-soft">{{ e.note }}</span> }
                       </span>
-                      <span class="shrink-0 whitespace-nowrap text-sm font-semibold text-ink">฿ {{ money(e.amount) }}</span>
+                      <span class="shrink-0 whitespace-nowrap text-sm font-semibold text-ink">฿ {{ money(e.total) }}</span>
                     </a>
                   </li>
                 }

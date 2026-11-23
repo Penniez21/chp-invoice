@@ -1,4 +1,5 @@
 import { BE_OFFSET } from '../../shared/date-format';
+import { VatMode } from '../../shared/document/vat';
 import { ExpenseCategory } from './expense.service';
 
 /**
@@ -15,6 +16,20 @@ export const EXPENSE_CATEGORIES: { value: ExpenseCategory; label: string; short:
   { value: 'UTILITY', label: 'ค่าน้ำ-ไฟ', short: 'น้ำ-ไฟ', icon: '💡' },
   { value: 'OTHER', label: 'อื่น ๆ', short: 'อื่น ๆ', icon: '📦' },
 ];
+
+/**
+ * VAT ของรายจ่าย — 7% เสมอ ผู้ใช้เลือกแค่ว่ายอดที่กรอกรวม VAT มาแล้วหรือยัง
+ * ป้ายสั้นกว่าในเอกสาร เพราะปุ่มเรียง 3 ช่องในแถวเดียวบนมือถือ
+ */
+export const EXPENSE_VAT_MODES: { value: VatMode; label: string; hint: string }[] = [
+  { value: 'NONE', label: 'ไม่มี VAT', hint: 'รายจ่ายนี้ไม่มีภาษีมูลค่าเพิ่ม' },
+  { value: 'INCLUDED', label: 'รวม VAT แล้ว', hint: 'ยอดที่กรอกรวม VAT 7% อยู่แล้ว — ถอดออกมาแสดงให้' },
+  { value: 'EXCLUDED', label: 'ยังไม่รวม VAT', hint: 'บวก VAT 7% เพิ่มจากยอดที่กรอก' },
+];
+
+export function vatModeOf(m: VatMode | null | undefined) {
+  return EXPENSE_VAT_MODES.find((x) => x.value === m) ?? EXPENSE_VAT_MODES[0];
+}
 
 export function categoryOf(c: ExpenseCategory | null | undefined) {
   return EXPENSE_CATEGORIES.find((x) => x.value === c) ?? EXPENSE_CATEGORIES[EXPENSE_CATEGORIES.length - 1];
