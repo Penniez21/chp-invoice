@@ -11,9 +11,17 @@ export interface Issuer {
   address: string | null;
   email: string | null;
   phone: string | null;
+  /** เลขที่เอกสารของผู้ออกรายนี้ — แต่ละรายรันเลขของตัวเอง (คำนำหน้า + เลขของใบแรก) */
+  invoicePrefix: string;
+  invoiceStart: number;
+  receiptPrefix: string;
+  receiptStart: number;
 }
 
-export type IssuerPayload = Omit<Issuer, 'id'>;
+type IssuerNumbering = 'invoicePrefix' | 'invoiceStart' | 'receiptPrefix' | 'receiptStart';
+
+/** ช่องเลขที่ไม่ส่งมา = สร้างใหม่ใช้ค่าเริ่มต้น / แก้ไขคงค่าเดิม (เช่นปุ่ม "บันทึกผู้ออก" ในหน้ารายงาน) */
+export type IssuerPayload = Omit<Issuer, 'id' | IssuerNumbering> & Partial<Pick<Issuer, IssuerNumbering>>;
 
 @Injectable({ providedIn: 'root' })
 export class IssuerService {

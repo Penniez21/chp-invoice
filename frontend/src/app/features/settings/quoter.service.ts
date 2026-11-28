@@ -16,11 +16,18 @@ export interface Quoter {
   contactName: string | null;
   contactPhone: string | null;
   contactEmail: string | null;
+  /** เลขที่ใบเสนอราคาของรายนี้ — แต่ละรายรันเลขของตัวเอง (คำนำหน้า + เลขของใบแรก) */
+  quotationPrefix: string;
+  quotationStart: number;
   /** มีค่าเฉพาะตอนบันทึก: จำนวนใบเสนอราคาเดิม (ที่ยังไม่มีโลโก้) ที่เพิ่งได้โลโก้นี้ไปด้วย */
   logoAppliedToQuotations?: number | null;
 }
 
-export type QuoterPayload = Omit<Quoter, 'id' | 'logoAppliedToQuotations'>;
+type QuoterNumbering = 'quotationPrefix' | 'quotationStart';
+
+/** ช่องเลขที่ไม่ส่งมา = สร้างใหม่ใช้ค่าเริ่มต้น / แก้ไขคงค่าเดิม */
+export type QuoterPayload = Omit<Quoter, 'id' | 'logoAppliedToQuotations' | QuoterNumbering> &
+  Partial<Pick<Quoter, QuoterNumbering>>;
 
 @Injectable({ providedIn: 'root' })
 export class QuoterService {

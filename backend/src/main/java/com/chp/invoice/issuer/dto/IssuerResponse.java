@@ -9,7 +9,11 @@ public record IssuerResponse(
         String branch,
         String address,
         String email,
-        String phone
+        String phone,
+        String invoicePrefix,
+        int invoiceStart,
+        String receiptPrefix,
+        int receiptStart
 ) {
     public static IssuerResponse from(Issuer i) {
         return new IssuerResponse(
@@ -19,6 +23,10 @@ public record IssuerResponse(
                 i.getBranch(),
                 i.getAddress(),
                 i.getEmail(),
-                i.getPhone());
+                i.getPhone(),
+                i.getInvoicePrefix(),
+                i.getInvoiceStart(),
+                i.getReceiptPrefix(),
+                i.getReceiptStart());
     }
 }

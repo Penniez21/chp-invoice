@@ -1,18 +1,21 @@
 package com.chp.invoice.invoice;
 
+import com.chp.invoice.document.DocumentNumbers;
+import com.chp.invoice.document.DocumentOwner;
 import com.chp.invoice.document.DocumentTotals;
 import com.chp.invoice.document.PaymentMethod;
 import com.chp.invoice.invoice.dto.InvoiceRequest;
 import com.chp.invoice.invoice.dto.NextNumbersResponse;
+import com.chp.invoice.issuer.Issuer;
+import com.chp.invoice.issuer.IssuerRepository;
 import com.chp.invoice.quotation.VatMode;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.HashSet;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
 @Service
 public class InvoiceService {
@@ -23,9 +26,11 @@ public class InvoiceService {
     private static final BigDecimal DEFAULT_VAT_RATE = new BigDecimal("7.00");
 
     private final InvoiceRepository repository;
+    private final IssuerRepository issuers;
 
-    public InvoiceService(InvoiceRepository repository) {
+    public InvoiceService(InvoiceRepository repository, IssuerRepository issuers) {
         this.repository = repository;
+        this.issuers = issuers;
     }
 
     @Transactional(readOnly = true)
@@ -40,43 +45,26 @@ public class InvoiceService {
     }
 
     /**
-     * ออกเลขรันถัดไปของ "เลขที่ใบแจ้งหนี้" และ "หมายเลขสั่งซื้อ" แบบไม่ซ้ำกับที่มีในฐานข้อมูล
-     * เริ่มจาก (เลขมากสุดที่มีอยู่ + 1) แล้วข้ามหมายเลขที่มีอยู่แล้วไปจนกว่าจะเจอเลขว่าง
-     * รูปแบบ: เลข 3 หลักเติมศูนย์หน้า (001, 002, ...)
+     * ออกเลขรันถัดไปของ "เลขที่ใบแจ้งหนี้" และ "หมายเลขสั่งซื้อ" ของผู้ออกรายนั้น — แต่ละบริษัท/บุคคลรันเลขของตัวเอง (ดู DocumentOwner)
+     * เลขที่ใบแจ้งหนี้ใช้คำนำหน้า/เลขเริ่มที่ตั้งไว้กับผู้ออกรายนั้น (ตั้งค่า → ผู้ออก) · ไม่ได้บันทึกผู้ออกไว้ = ค่าเริ่มต้น 001…
+     * หมายเลขสั่งซื้อเป็นเลข 3 หลักเสมอ · ไม่ระบุผู้ออก = รันรวมทุกใบแบบเดิม
      */
     @Transactional(readOnly = true)
-    public NextNumbersResponse nextNumbers() {
+    public NextNumbersResponse nextNumbers(String issuerTaxId, String issuerName) {
+        DocumentOwner owner = new DocumentOwner(issuerTaxId, issuerName);
+        List<String> invoiceNos = new ArrayList<>();
+        List<String> poNos = new ArrayList<>();
+        for (Object[] row : repository.findNumbersWithIssuer()) {
+            if (!owner.owns((String) row[2], (String) row[3])) continue;
+            invoiceNos.add((String) row[0]);
+            if (row[1] != null) poNos.add((String) row[1]);
+        }
+        Issuer saved = issuers.findOwner(owner);
+        String prefix = saved == null ? Issuer.DEFAULT_INVOICE_PREFIX : saved.getInvoicePrefix();
+        int start = saved == null ? Issuer.DEFAULT_INVOICE_START : saved.getInvoiceStart();
         return new NextNumbersResponse(
-                nextRunning(repository.findAllInvoiceNos()),
-                nextRunning(repository.findAllPoNos()));
-    }
-
-    private static String nextRunning(List<String> existing) {
-        Set<String> used = new HashSet<>();
-        long max = 0;
-        for (String s : existing) {
-            if (s == null) continue;
-            String t = s.trim();
-            if (t.isEmpty()) continue;
-            used.add(t);
-            if (t.matches("\\d{1,18}")) {
-                try {
-                    max = Math.max(max, Long.parseLong(t));
-                } catch (NumberFormatException ignored) {
-                    // เลขยาวเกิน long — ข้ามไป ไม่เอามาคิดค่า max
-                }
-            }
-        }
-        long n = max + 1;
-        // ข้ามเลขที่มีอยู่แล้ว (ทั้งแบบเติมศูนย์และไม่เติม) จนเจอเลขที่ยังไม่ถูกใช้
-        while (used.contains(fmt(n)) || used.contains(String.valueOf(n))) {
-            n++;
-        }
-        return fmt(n);
-    }
-
-    private static String fmt(long n) {
-        return String.format("%03d", n);
+                DocumentNumbers.next(invoiceNos, prefix, start),
+                DocumentNumbers.next(poNos, "", 1));
     }
 
     @Transactional

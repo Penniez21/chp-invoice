@@ -22,6 +22,7 @@ import { looksLikeCompany } from '../../../shared/document/branch';
 import { BranchInput } from '../../../shared/branch-input/branch-input';
 import { Switch } from '../../../shared/switch/switch';
 import { TransferAccounts } from '../../../shared/document/transfer-accounts';
+import { autoNumberByOwner } from '../../../shared/document/auto-number';
 
 @Component({
   selector: 'app-receipt-form',
@@ -144,7 +145,7 @@ export class ReceiptForm implements OnInit {
     } else {
       const draft = this.draftService.get();
       if (draft) this.restore(draft);
-      this.autoFillNumbers(); // เติมเลขรันถัดไปให้ช่องที่ยังว่าง
+      this.autoFillNumbers(); // เติมเลขรันถัดไปของผู้ออก และเติมใหม่เมื่อเปลี่ยนผู้ออก
     }
     // เก็บ draft เฉพาะโหมดสร้างใหม่ (คงข้อมูลเมื่อกดกลับ) — โหมดแก้ไขโหลดจาก DB จึงไม่แตะ draft
     this.form.valueChanges.subscribe(() => {
@@ -170,19 +171,13 @@ export class ReceiptForm implements OnInit {
   }
 
   /**
-   * เติม "เลขที่ใบเสร็จรับเงิน" และ "หมายเลขสั่งซื้อ" เป็นเลขรันถัดไปที่ยังไม่ซ้ำในฐานข้อมูล
-   * เติมเฉพาะช่องที่ยังว่าง (ไม่ทับค่าที่ผู้ใช้กรอก/ค่าจาก draft) และยังแก้เองได้
+   * เติม "เลขที่ใบเสร็จรับเงิน" และ "หมายเลขสั่งซื้อ" เป็นเลขรันถัดไปของผู้ออกรายนี้ (แต่ละบริษัท/บุคคลรันเลขของตัวเอง)
+   * เปลี่ยนผู้ออกแล้วเติมเลขของรายใหม่ให้ — ไม่ทับเลขที่ผู้ใช้พิมพ์เอง/ค่าจาก draft และยังแก้เองได้
    */
   private autoFillNumbers(): void {
-    this.receiptService.nextNumbers().subscribe({
-      next: (n) => {
-        const patch: Partial<{ receiptNo: string; poNo: string }> = {};
-        if (!this.form.controls.receiptNo.value.trim()) patch.receiptNo = n.receiptNo;
-        if (!this.form.controls.poNo.value.trim()) patch.poNo = n.poNo;
-        if (Object.keys(patch).length) this.form.patchValue(patch);
-      },
-      error: () => {}, // ล้มเหลวก็ไม่เป็นไร ยังกรอกเองได้
-    });
+    const c = this.form.controls;
+    autoNumberByOwner({ name: c.issuerName, taxId: c.issuerTaxId }, { receiptNo: c.receiptNo, poNo: c.poNo },
+      (issuer) => this.receiptService.nextNumbers(issuer));
   }
 
   protected setVatMode(mode: VatMode): void {

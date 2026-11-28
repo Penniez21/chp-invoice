@@ -1,5 +1,7 @@
 package com.chp.invoice.quotation;
 
+import com.chp.invoice.document.DocumentNumbers;
+import com.chp.invoice.document.DocumentOwner;
 import com.chp.invoice.quotation.dto.NextQuotationNoResponse;
 import com.chp.invoice.quotation.dto.QuotationRequest;
 import com.chp.invoice.quoter.Quoter;
@@ -9,21 +11,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.util.HashSet;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 @Service
 public class QuotationService {
 
     private static final int MONEY_SCALE = 2;
     private static final BigDecimal HUNDRED = new BigDecimal("100");
-
-    /** รูปแบบเลขที่ใบเสนอราคา: PSPO- + เลขรัน 3 หลัก (PSPO-001, PSPO-002, …) */
-    private static final String PREFIX = "PSPO-";
-    private static final Pattern RUNNING = Pattern.compile("^PSPO-(\\d{1,18})$", Pattern.CASE_INSENSITIVE);
 
     private final QuotationRepository repository;
     private final QuoterRepository quoters;
@@ -45,37 +40,27 @@ public class QuotationService {
     }
 
     /**
-     * เลขที่ใบเสนอราคาถัดไปที่ยังไม่ซ้ำ: PSPO- + (เลขรันมากสุดที่มีอยู่ + 1) เติมศูนย์ให้ครบ 3 หลัก
-     * เช่น มี PSPO-066 อยู่แล้ว → PSPO-067 · ยังไม่มีใบไหนเลย → PSPO-001
+     * เลขที่ใบเสนอราคาถัดไปของผู้เสนอราคารายนั้น (แต่ละรายรันเลขของตัวเอง — ดู DocumentOwner)
+     * ใช้คำนำหน้า/เลขเริ่มที่ตั้งไว้กับผู้เสนอราคารายนั้น (ตั้งค่า → ผู้เสนอราคา) · ไม่ได้บันทึกไว้ = PSPO-001…
+     * เช่น มี PSPO-066 อยู่แล้ว → PSPO-067 · ไม่ระบุผู้เสนอราคา = รันรวมทุกใบแบบเดิม
      * ผู้ใช้ยังแก้เลขเองได้ในฟอร์ม — เลขรูปแบบอื่นที่พิมพ์เองจะไม่ถูกนับเป็นเลขรัน
      */
     @Transactional(readOnly = true)
-    public NextQuotationNoResponse nextQuotationNo() {
-        return new NextQuotationNoResponse(nextRunning(repository.findAllQuotationNos()));
+    public NextQuotationNoResponse nextQuotationNo(String sellerTaxId, String sellerName) {
+        DocumentOwner owner = new DocumentOwner(sellerTaxId, sellerName);
+        List<String> quotationNos = new ArrayList<>();
+        for (Object[] row : repository.findNumbersWithSeller()) {
+            if (owner.owns((String) row[1], (String) row[2])) quotationNos.add((String) row[0]);
+        }
+        Quoter saved = quoters.findOwner(owner);
+        String prefix = saved == null ? Quoter.DEFAULT_QUOTATION_PREFIX : saved.getQuotationPrefix();
+        int start = saved == null ? Quoter.DEFAULT_QUOTATION_START : saved.getQuotationStart();
+        return new NextQuotationNoResponse(DocumentNumbers.next(quotationNos, prefix, start));
     }
 
+    /** เลขที่ใบเสนอราคาถัดไปแบบค่าเริ่มต้น (PSPO- + เลขรัน 3 หลัก) */
     static String nextRunning(List<String> existing) {
-        Set<String> used = new HashSet<>();
-        long max = 0;
-        for (String s : existing) {
-            if (s == null || s.isBlank()) continue;
-            String t = s.trim().toUpperCase();
-            used.add(t);
-            Matcher m = RUNNING.matcher(t);
-            if (m.matches()) {
-                max = Math.max(max, Long.parseLong(m.group(1)));
-            }
-        }
-        long n = max + 1;
-        // กันชนกับเลขที่มีอยู่แล้วในรูปแบบเดียวกัน (เผื่อมีใครพิมพ์เลขข้ามไว้ก่อน)
-        while (used.contains(format(n))) {
-            n++;
-        }
-        return format(n);
-    }
-
-    private static String format(long n) {
-        return PREFIX + String.format("%03d", n);
+        return DocumentNumbers.next(existing, Quoter.DEFAULT_QUOTATION_PREFIX, Quoter.DEFAULT_QUOTATION_START);
     }
 
     @Transactional

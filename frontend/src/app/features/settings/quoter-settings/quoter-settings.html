@@ -82,6 +82,35 @@
           </div>
         </fieldset>
 
+        <!-- เลขที่ใบเสนอราคาของรายนี้ — แต่ละรายรันเลขของตัวเอง (backend: document/DocumentOwner, DocumentNumbers) -->
+        <fieldset class="space-y-4 rounded-xl border border-line p-4">
+          <legend class="px-1.5 text-sm font-semibold text-ink">
+            เลขที่ใบเสนอราคา <span class="font-normal text-ink-soft">— ผู้เสนอราคาแต่ละรายรันเลขของตัวเอง</span>
+          </legend>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <div class="space-y-2">
+              <p class="text-sm font-medium text-ink">ใบเสนอราคา</p>
+              <div class="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-2">
+                <label class="block">
+                  <span class="lbl">คำนำหน้า</span>
+                  <input formControlName="quotationPrefix" class="inp" maxlength="20" placeholder="ไม่มี" autocapitalize="characters" />
+                </label>
+                <label class="block">
+                  <span class="lbl">เริ่มที่เลข</span>
+                  <input formControlName="quotationStart" type="number" min="1" step="1" inputmode="numeric" class="inp text-right" />
+                </label>
+              </div>
+              @if (form.controls.quotationPrefix.invalid) { <span class="err">ใช้ได้แค่ตัวอักษร ตัวเลข และ - / . _ ไม่มีช่องว่าง</span> }
+              @if (form.controls.quotationStart.touched && form.controls.quotationStart.invalid) { <span class="err">ต้องเป็นเลข 1 ขึ้นไป</span> }
+              <p class="text-xs text-ink-soft">ใบแรก: <span class="font-semibold text-ink">{{ numberPreview(form.controls.quotationPrefix.value, form.controls.quotationStart.value) }}</span></p>
+            </div>
+          </div>
+          <p class="text-xs leading-relaxed text-ink-soft">
+            ถ้าผู้เสนอราคารายนี้มีเอกสารในระบบแล้ว ระบบรันต่อจากเลขมากสุดที่มีอยู่ — "เริ่มที่เลข" ใช้กับใบแรก
+            หรือใช้ข้ามเลขที่เคยออกไปนอกระบบ · เปลี่ยนคำนำหน้าแล้วเริ่มชุดใหม่ เลขของเอกสารเก่าไม่เปลี่ยน
+          </p>
+        </fieldset>
+
         <div class="flex justify-end gap-3">
           <button type="button" class="btn btn--ghost" (click)="closeForm()">ยกเลิก</button>
           <button type="submit" class="btn btn--primary" [disabled]="saving()">

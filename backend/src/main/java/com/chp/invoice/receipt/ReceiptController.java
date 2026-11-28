@@ -25,10 +25,11 @@ public class ReceiptController {
         return service.findAll().stream().map(ReceiptResponse::from).toList();
     }
 
-    /** เลขรันถัดไปที่ยังไม่ซ้ำ — ใช้เติมหน้าสร้างใบเสร็จรับเงินอัตโนมัติ (ต้องมาก่อน /{id}) */
+    /** เลขรันถัดไปที่ยังไม่ซ้ำของผู้ออกรายนั้น — ใช้เติมหน้าสร้างใบเสร็จรับเงินอัตโนมัติ (ต้องมาก่อน /{id}) */
     @GetMapping("/next-numbers")
-    public ReceiptNextNumbersResponse nextNumbers() {
-        return service.nextNumbers();
+    public ReceiptNextNumbersResponse nextNumbers(@RequestParam(required = false) String issuerTaxId,
+                                                  @RequestParam(required = false) String issuerName) {
+        return service.nextNumbers(issuerTaxId, issuerName);
     }
 
     @GetMapping("/{id}")

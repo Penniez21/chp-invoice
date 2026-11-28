@@ -16,6 +16,7 @@ import { Quoter, QuoterService } from '../../settings/quoter.service';
 import { Customer, CustomerService } from '../../settings/customer.service';
 import { Combobox, ComboOption } from '../../../shared/combobox/combobox';
 import { baht, excludePercent, lineSatang, percentOf } from '../../../shared/money';
+import { autoNumberByOwner } from '../../../shared/document/auto-number';
 
 @Component({
   selector: 'app-quotation-form',
@@ -157,16 +158,13 @@ export class QuotationForm implements OnInit {
   }
 
   /**
-   * เติมเลขที่ใบเสนอราคาถัดไป (PSPO- + เลขรัน 3 หลัก) เป็นค่าเริ่มต้นให้ — ผู้ใช้แก้ทับได้
-   * เติมเฉพาะตอนช่องยังว่าง ไม่ทับค่าที่ผู้ใช้กรอกหรือค่าจาก draft
+   * เติมเลขที่ใบเสนอราคาถัดไป (PSPO- + เลขรัน 3 หลัก) ของผู้เสนอราคารายนี้ — แต่ละรายรันเลขของตัวเอง
+   * เปลี่ยนผู้เสนอราคาแล้วเติมเลขของรายใหม่ให้ — ไม่ทับเลขที่ผู้ใช้พิมพ์เอง/ค่าจาก draft และยังแก้เองได้
    */
   private autoFillNumber(): void {
-    this.quotationService.nextNumber().subscribe({
-      next: (n) => {
-        if (!this.form.controls.quotationNo.value.trim()) this.form.patchValue({ quotationNo: n.quotationNo });
-      },
-      error: () => {}, // ล้มเหลวก็ไม่เป็นไร ยังกรอกเองได้
-    });
+    const c = this.form.controls;
+    autoNumberByOwner({ name: c.sellerName, taxId: c.sellerTaxId }, { quotationNo: c.quotationNo },
+      (seller) => this.quotationService.nextNumber(seller));
   }
 
   /** เลือกผู้เสนอราคาจาก dropdown → เติมข้อมูลลงฟอร์ม (ยังแก้ทับได้ตามปกติ) */

@@ -11,6 +11,7 @@ import { Quoter, QuoterService } from '../quoter.service';
 import { Pagination } from '../../../shared/pagination/pagination';
 import { createPaginator } from '../../../shared/pagination/paginator';
 import { LogoPicker } from '../../../shared/logo-picker/logo-picker';
+import { DEFAULT_NUMBERING, NUMBER_PREFIX_PATTERN, numberPreview } from '../../../shared/document/auto-number';
 
 @Component({
   selector: 'app-quoter-settings',
@@ -61,7 +62,11 @@ export class QuoterSettings {
     contactName: [''],
     contactPhone: ['', [thaiPhone]],
     contactEmail: ['', [Validators.email]],
+    quotationPrefix: [DEFAULT_NUMBERING.quotationPrefix, [Validators.pattern(NUMBER_PREFIX_PATTERN)]],
+    quotationStart: [DEFAULT_NUMBERING.quotationStart, [Validators.required, Validators.min(1), Validators.max(999999)]],
   });
+
+  protected readonly numberPreview = numberPreview;
 
   constructor() {
     queueMicrotask(() => this.load());
@@ -86,6 +91,7 @@ export class QuoterSettings {
     this.form.reset({
       name: '', taxId: '', address: '', phone: '', email: '', logo: null,
       contactName: '', contactPhone: '', contactEmail: '',
+      quotationPrefix: DEFAULT_NUMBERING.quotationPrefix, quotationStart: DEFAULT_NUMBERING.quotationStart,
     });
     this.formOpen.set(true);
   }
@@ -102,6 +108,8 @@ export class QuoterSettings {
       contactName: r.contactName ?? '',
       contactPhone: r.contactPhone ?? '',
       contactEmail: r.contactEmail ?? '',
+      quotationPrefix: r.quotationPrefix ?? DEFAULT_NUMBERING.quotationPrefix,
+      quotationStart: r.quotationStart ?? DEFAULT_NUMBERING.quotationStart,
     });
     this.formOpen.set(true);
   }
@@ -114,7 +122,7 @@ export class QuoterSettings {
   protected save(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.toast.error('ข้อมูลยังไม่ถูกต้อง', 'ตรวจชื่อบริษัท / บุคคล เลขผู้เสียภาษี อีเมล เบอร์โทร และความยาวที่อยู่อีกครั้ง');
+      this.toast.error('ข้อมูลยังไม่ถูกต้อง', 'ตรวจชื่อบริษัท / บุคคล เลขผู้เสียภาษี อีเมล เบอร์โทร ความยาวที่อยู่ และเลขที่ใบเสนอราคาอีกครั้ง');
       return;
     }
     const raw = this.form.getRawValue();
@@ -128,6 +136,8 @@ export class QuoterSettings {
       contactName: raw.contactName.trim() || null,
       contactPhone: raw.contactPhone || null,
       contactEmail: raw.contactEmail || null,
+      quotationPrefix: raw.quotationPrefix.trim(),
+      quotationStart: Math.floor(Number(raw.quotationStart)),
     };
 
     this.saving.set(true);

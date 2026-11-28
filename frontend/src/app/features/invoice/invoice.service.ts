@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { VatMode } from '../../shared/document/vat';
+import { NumberOwner, ownerParams } from '../../shared/document/auto-number';
 import { PaymentMethod } from '../../shared/document/payment';
 
 export interface InvoiceItemDto {
@@ -70,9 +71,11 @@ export class InvoiceService {
     return this.http.get<InvoiceResponse[]>(this.base);
   }
 
-  /** เลขรันถัดไป (เลขที่ใบแจ้งหนี้ + หมายเลขสั่งซื้อ) ที่ยังไม่ซ้ำในฐานข้อมูล */
-  nextNumbers(): Observable<{ invoiceNo: string; poNo: string }> {
-    return this.http.get<{ invoiceNo: string; poNo: string }>(`${this.base}/next-numbers`);
+  /** เลขรันถัดไป (เลขที่ใบแจ้งหนี้ + หมายเลขสั่งซื้อ) ของผู้ออกรายนั้น — แต่ละรายรันเลขของตัวเอง */
+  nextNumbers(issuer: NumberOwner): Observable<{ invoiceNo: string; poNo: string }> {
+    return this.http.get<{ invoiceNo: string; poNo: string }>(`${this.base}/next-numbers`, {
+      params: ownerParams('issuer', issuer),
+    });
   }
 
   delete(id: number): Observable<void> {

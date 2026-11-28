@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { NumberOwner, ownerParams } from '../../shared/document/auto-number';
 
 import { VatMode } from '../../shared/document/vat';
 
@@ -77,9 +78,11 @@ export class QuotationService {
     return this.http.get<QuotationResponse[]>(this.base);
   }
 
-  /** เลขที่ใบเสนอราคาถัดไปที่ยังไม่ซ้ำ: PSPO- + เลขรัน 3 หลัก (เช่น PSPO-066 → PSPO-067) */
-  nextNumber(): Observable<{ quotationNo: string }> {
-    return this.http.get<{ quotationNo: string }>(`${this.base}/next-number`);
+  /** เลขที่ใบเสนอราคาถัดไปของผู้เสนอราคารายนั้น: PSPO- + เลขรัน 3 หลัก (เช่น PSPO-066 → PSPO-067) */
+  nextNumber(seller: NumberOwner): Observable<{ quotationNo: string }> {
+    return this.http.get<{ quotationNo: string }>(`${this.base}/next-number`, {
+      params: ownerParams('seller', seller),
+    });
   }
 
   delete(id: number): Observable<void> {

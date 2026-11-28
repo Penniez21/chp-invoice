@@ -15,10 +15,8 @@ public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
     @EntityGraph(attributePaths = "items")
     Optional<Invoice> findWithItemsById(Long id);
 
-    // สำหรับออกเลขรันไม่ให้ซ้ำ — ดึงเฉพาะเลขที่มีอยู่แล้วมาคำนวณในหน่วยความจำ
-    @Query("select i.invoiceNo from Invoice i")
-    List<String> findAllInvoiceNos();
-
-    @Query("select i.poNo from Invoice i where i.poNo is not null")
-    List<String> findAllPoNos();
+    // สำหรับออกเลขรันไม่ให้ซ้ำ — ดึงเฉพาะเลขที่กับผู้ออกมาคำนวณในหน่วยความจำ (แยกตามผู้ออกด้วย DocumentOwner)
+    // แถวละ [เลขที่ใบแจ้งหนี้, หมายเลขสั่งซื้อ, เลขผู้เสียภาษีผู้ออก, ชื่อผู้ออก]
+    @Query("select i.invoiceNo, i.poNo, i.issuerTaxId, i.issuerName from Invoice i")
+    List<Object[]> findNumbersWithIssuer();
 }

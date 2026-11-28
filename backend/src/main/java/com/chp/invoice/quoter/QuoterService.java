@@ -78,6 +78,8 @@ public class QuoterService {
         q.setContactName(trimOrNull(req.contactName()));
         q.setContactPhone(trimOrNull(req.contactPhone()));
         q.setContactEmail(trimOrNull(req.contactEmail()));
+        if (req.quotationPrefix() != null) q.setQuotationPrefix(req.quotationPrefix().trim());
+        if (req.quotationStart() != null) q.setQuotationStart(req.quotationStart());
     }
 
     private static String trimOrNull(String v) {

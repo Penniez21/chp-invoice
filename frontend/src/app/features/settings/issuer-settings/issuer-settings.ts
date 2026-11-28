@@ -12,6 +12,7 @@ import { Pagination } from '../../../shared/pagination/pagination';
 import { createPaginator } from '../../../shared/pagination/paginator';
 import { BranchInput } from '../../../shared/branch-input/branch-input';
 import { branchLabel } from '../../../shared/document/branch';
+import { DEFAULT_NUMBERING, NUMBER_PREFIX_PATTERN, numberPreview } from '../../../shared/document/auto-number';
 
 @Component({
   selector: 'app-issuer-settings',
@@ -59,7 +60,13 @@ export class IssuerSettings {
     address: [''],
     email: ['', [Validators.email]],
     phone: ['', [thaiPhone]],
+    invoicePrefix: [DEFAULT_NUMBERING.invoicePrefix, [Validators.pattern(NUMBER_PREFIX_PATTERN)]],
+    invoiceStart: [DEFAULT_NUMBERING.invoiceStart, [Validators.required, Validators.min(1), Validators.max(999999)]],
+    receiptPrefix: [DEFAULT_NUMBERING.receiptPrefix, [Validators.pattern(NUMBER_PREFIX_PATTERN)]],
+    receiptStart: [DEFAULT_NUMBERING.receiptStart, [Validators.required, Validators.min(1), Validators.max(999999)]],
   });
+
+  protected readonly numberPreview = numberPreview;
 
   protected readonly branchLabel = branchLabel;
 
@@ -83,7 +90,11 @@ export class IssuerSettings {
 
   protected openCreate(): void {
     this.editingId.set(null);
-    this.form.reset({ name: '', taxId: '', branch: null, address: '', email: '', phone: '' });
+    this.form.reset({
+      name: '', taxId: '', branch: null, address: '', email: '', phone: '',
+      invoicePrefix: DEFAULT_NUMBERING.invoicePrefix, invoiceStart: DEFAULT_NUMBERING.invoiceStart,
+      receiptPrefix: DEFAULT_NUMBERING.receiptPrefix, receiptStart: DEFAULT_NUMBERING.receiptStart,
+    });
     this.formOpen.set(true);
   }
 
@@ -96,6 +107,10 @@ export class IssuerSettings {
       address: r.address ?? '',
       email: r.email ?? '',
       phone: r.phone ?? '',
+      invoicePrefix: r.invoicePrefix ?? DEFAULT_NUMBERING.invoicePrefix,
+      invoiceStart: r.invoiceStart ?? DEFAULT_NUMBERING.invoiceStart,
+      receiptPrefix: r.receiptPrefix ?? DEFAULT_NUMBERING.receiptPrefix,
+      receiptStart: r.receiptStart ?? DEFAULT_NUMBERING.receiptStart,
     });
     this.formOpen.set(true);
   }
@@ -108,7 +123,7 @@ export class IssuerSettings {
   protected save(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.toast.error('ข้อมูลยังไม่ถูกต้อง', 'ตรวจชื่อผู้ออก เลขผู้เสียภาษี อีเมล เบอร์โทร และความยาวที่อยู่อีกครั้ง');
+      this.toast.error('ข้อมูลยังไม่ถูกต้อง', 'ตรวจชื่อผู้ออก เลขผู้เสียภาษี อีเมล เบอร์โทร ความยาวที่อยู่ และเลขที่เอกสารอีกครั้ง');
       return;
     }
     const raw = this.form.getRawValue();
@@ -119,6 +134,10 @@ export class IssuerSettings {
       address: raw.address || null,
       email: raw.email || null,
       phone: raw.phone || null,
+      invoicePrefix: raw.invoicePrefix.trim(),
+      invoiceStart: Math.floor(Number(raw.invoiceStart)),
+      receiptPrefix: raw.receiptPrefix.trim(),
+      receiptStart: Math.floor(Number(raw.receiptStart)),
     };
 
     this.saving.set(true);

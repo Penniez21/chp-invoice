@@ -25,10 +25,11 @@ public class QuotationController {
         return service.findAll().stream().map(QuotationResponse::summary).toList();
     }
 
-    /** เลขที่ถัดไปที่ยังไม่ซ้ำ — ใช้เติมหน้าสร้างใบเสนอราคาอัตโนมัติ (ต้องมาก่อน /{id}) */
+    /** เลขที่ถัดไปที่ยังไม่ซ้ำของผู้เสนอราคารายนั้น — ใช้เติมหน้าสร้างใบเสนอราคาอัตโนมัติ (ต้องมาก่อน /{id}) */
     @GetMapping("/next-number")
-    public NextQuotationNoResponse nextNumber() {
-        return service.nextQuotationNo();
+    public NextQuotationNoResponse nextNumber(@RequestParam(required = false) String sellerTaxId,
+                                              @RequestParam(required = false) String sellerName) {
+        return service.nextQuotationNo(sellerTaxId, sellerName);
     }
 
     @GetMapping("/{id}")

@@ -47,6 +47,18 @@ public class Quoter {
     @Column(name = "contact_email", length = 120)
     private String contactEmail;
 
+    // ----- เลขที่ใบเสนอราคาของผู้เสนอราคารายนี้ (แต่ละรายรันเลขของตัวเอง — ดู document.DocumentOwner) -----
+    /** ค่าเริ่มต้น = แบบที่ใช้มาตลอด: PSPO-001… · ผู้เสนอราคารายอื่นตั้งของตัวเองได้ในหน้าตั้งค่า */
+    public static final String DEFAULT_QUOTATION_PREFIX = "PSPO-";
+    public static final int DEFAULT_QUOTATION_START = 1;
+
+    @Column(name = "quotation_prefix", nullable = false, length = 20)
+    private String quotationPrefix = DEFAULT_QUOTATION_PREFIX;
+
+    /** เลขรันของใบแรก — ถ้ามีใบในระบบแล้วรันต่อจากเลขมากสุดที่มีอยู่ */
+    @Column(name = "quotation_start", nullable = false)
+    private int quotationStart = DEFAULT_QUOTATION_START;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -85,6 +97,10 @@ public class Quoter {
     public void setContactPhone(String contactPhone) { this.contactPhone = contactPhone; }
     public String getContactEmail() { return contactEmail; }
     public void setContactEmail(String contactEmail) { this.contactEmail = contactEmail; }
+    public String getQuotationPrefix() { return quotationPrefix; }
+    public void setQuotationPrefix(String quotationPrefix) { this.quotationPrefix = quotationPrefix; }
+    public int getQuotationStart() { return quotationStart; }
+    public void setQuotationStart(int quotationStart) { this.quotationStart = quotationStart; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
 }

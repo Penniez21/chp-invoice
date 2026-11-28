@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { VatMode } from '../../shared/document/vat';
+import { NumberOwner, ownerParams } from '../../shared/document/auto-number';
 import { PaymentMethod } from '../../shared/document/payment';
 
 /** ใบเสร็จรับเงิน — ช่องเดียวกับใบแจ้งหนี้ทุกอย่าง ต่างแค่เลขที่เป็น receiptNo และเก็บแยกตาราง */
@@ -76,9 +77,11 @@ export class ReceiptService {
     return this.http.get<ReceiptResponse[]>(this.base);
   }
 
-  /** เลขรันถัดไป (เลขที่ใบเสร็จ + หมายเลขสั่งซื้อ) ที่ยังไม่ซ้ำในตารางใบเสร็จ — รันแยกจากใบแจ้งหนี้ */
-  nextNumbers(): Observable<{ receiptNo: string; poNo: string }> {
-    return this.http.get<{ receiptNo: string; poNo: string }>(`${this.base}/next-numbers`);
+  /** เลขรันถัดไป (เลขที่ใบเสร็จ + หมายเลขสั่งซื้อ) ของผู้ออกรายนั้น — รันแยกจากใบแจ้งหนี้ และแยกตามผู้ออก */
+  nextNumbers(issuer: NumberOwner): Observable<{ receiptNo: string; poNo: string }> {
+    return this.http.get<{ receiptNo: string; poNo: string }>(`${this.base}/next-numbers`, {
+      params: ownerParams('issuer', issuer),
+    });
   }
 
   delete(id: number): Observable<void> {

@@ -280,4 +280,36 @@ class QuotationControllerTest {
         // เกิน 999 ก็รันต่อได้
         assertThat(QuotationService.nextRunning(List.of("PSPO-999"))).isEqualTo("PSPO-1000");
     }
+
+    @Test
+    @WithMockUser(username = "admin", roles = "ADMIN")
+    void nextNumber_runsSeparatelyForEachSeller() throws Exception {
+        Map<String, Object> body = sampleQuotation("NONE", List.of(item("งาน", 1, 100)));
+        body.put("quotationNo", "PSPO-070");
+        body.put("sellerName", "ผู้เสนอราคา แยกเลข หนึ่ง");
+        body.put("sellerTaxId", "3100000000011");
+        mvc.perform(post("/api/quotations").contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsString(body)))
+                .andExpect(status().isCreated());
+
+        mvc.perform(get("/api/quotations/next-number")
+                        .param("sellerTaxId", "3100000000011").param("sellerName", "ผู้เสนอราคา แยกเลข หนึ่ง"))
+                .andExpect(jsonPath("$.quotationNo").value("PSPO-071"));
+        // ผู้เสนอราคาอีกรายยังไม่มีใบ → เริ่มที่ PSPO-001
+        mvc.perform(get("/api/quotations/next-number").param("sellerName", "ผู้เสนอราคา แยกเลข สอง"))
+                .andExpect(jsonPath("$.quotationNo").value("PSPO-001"));
+    }
+
+    @Test
+    @WithMockUser(username = "admin", roles = "ADMIN")
+    void savedQuoter_setsItsOwnQuotationPrefixAndStartNumber() throws Exception {
+        mvc.perform(post("/api/quoters").contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsString(Map.of(
+                        "name", "ผู้เสนอราคา คำนำหน้า", "taxId", "3100000000033", "quotationPrefix", "Q-", "quotationStart", 10))))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.quotationPrefix").value("Q-"))
+                .andExpect(jsonPath("$.quotationStart").value(10));
+
+        mvc.perform(get("/api/quotations/next-number")
+                        .param("sellerTaxId", "3100000000033").param("sellerName", "ผู้เสนอราคา คำนำหน้า"))
+                .andExpect(jsonPath("$.quotationNo").value("Q-010"));
+    }
 }

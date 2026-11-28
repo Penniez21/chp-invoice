@@ -14,6 +14,8 @@ public record QuoterResponse(
         String contactName,
         String contactPhone,
         String contactEmail,
+        String quotationPrefix,
+        int quotationStart,
         /** มีค่าเฉพาะตอนบันทึก: จำนวนใบเสนอราคาเดิมที่เพิ่งได้โลโก้นี้ไป (หน้าเว็บแจ้งผู้ใช้) */
         Integer logoAppliedToQuotations
 ) {
@@ -37,6 +39,8 @@ public record QuoterResponse(
                 q.getContactName(),
                 q.getContactPhone(),
                 q.getContactEmail(),
+                q.getQuotationPrefix(),
+                q.getQuotationStart(),
                 logoAppliedToQuotations);
     }
 }

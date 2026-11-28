@@ -14,6 +14,7 @@ import java.util.Map;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
@@ -204,6 +205,84 @@ class InvoiceControllerTest {
         mvc.perform(post("/api/invoices")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser(username = "admin", roles = "ADMIN")
+    void nextNumbers_runSeparatelyForEachIssuer() throws Exception {
+        // ผู้ออก ก มีใบ 001, 002 (หมายเลขสั่งซื้อ 010) · ผู้ออก ข มีใบ 005 — ต่างรายต่างรันต่อจากเลขของตัวเอง
+        createInvoice("001", "010", "1000000000011", "บริษัท แยกเลข ก จำกัด");
+        createInvoice("002", null, "1000000000011", "บริษัท แยกเลข ก จำกัด");
+        createInvoice("005", null, "1000000000022", "บริษัท แยกเลข ข จำกัด");
+
+        mvc.perform(get("/api/invoices/next-numbers")
+                        .param("issuerTaxId", "1000000000011").param("issuerName", "บริษัท แยกเลข ก จำกัด"))
+                .andExpect(jsonPath("$.invoiceNo").value("003"))
+                .andExpect(jsonPath("$.poNo").value("011"));
+        mvc.perform(get("/api/invoices/next-numbers")
+                        .param("issuerTaxId", "1000000000022").param("issuerName", "บริษัท แยกเลข ข จำกัด"))
+                .andExpect(jsonPath("$.invoiceNo").value("006"))
+                .andExpect(jsonPath("$.poNo").value("001"));
+
+        // ไม่ได้กรอกเลขผู้เสียภาษี → เทียบชื่อ (ช่องว่างซ้ำ/หัวท้ายไม่นับ)
+        mvc.perform(get("/api/invoices/next-numbers").param("issuerName", "  บริษัท  แยกเลข ก  จำกัด "))
+                .andExpect(jsonPath("$.invoiceNo").value("003"));
+        // ชื่อเดียวกันแต่เลขผู้เสียภาษีคนละเลข = คนละราย เริ่มใหม่
+        mvc.perform(get("/api/invoices/next-numbers")
+                        .param("issuerTaxId", "1000000000099").param("issuerName", "บริษัท แยกเลข ก จำกัด"))
+                .andExpect(jsonPath("$.invoiceNo").value("001"));
+    }
+
+    private void createInvoice(String no, String poNo, String taxId, String issuer) throws Exception {
+        Map<String, Object> b = new java.util.HashMap<>();
+        b.put("invoiceNo", no);
+        if (poNo != null) b.put("poNo", poNo);
+        b.put("issueDate", "2026-11-28");
+        b.put("issuerName", issuer);
+        b.put("issuerTaxId", taxId);
+        b.put("recipientName", "ลูกค้า");
+        b.put("whtRate", 3);
+        b.put("items", java.util.List.of(Map.of("description", "x", "quantity", 1, "unitPrice", 1)));
+        mvc.perform(post("/api/invoices").contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsString(b)))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    @WithMockUser(username = "admin", roles = "ADMIN")
+    void savedIssuer_setsItsOwnInvoicePrefixAndStartNumber() throws Exception {
+        // ผู้ออกที่บันทึกไว้ ตั้งคำนำหน้า INV- เริ่มที่ 5 — ช่องใบเสร็จไม่ส่งมา = ค่าเริ่มต้นแบบเดิม
+        Map<String, Object> issuer = new java.util.HashMap<>(Map.of(
+                "name", "บริษัท คำนำหน้า จำกัด", "taxId", "1000000000033",
+                "invoicePrefix", "INV-", "invoiceStart", 5));
+        String created = mvc.perform(post("/api/issuers").contentType(MediaType.APPLICATION_JSON).content(om.writeValueAsString(issuer)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.invoicePrefix").value("INV-"))
+                .andExpect(jsonPath("$.invoiceStart").value(5))
+                .andExpect(jsonPath("$.receiptPrefix").value("PS-"))
+                .andExpect(jsonPath("$.receiptStart").value(32))
+                .andReturn().getResponse().getContentAsString();
+        long id = om.readTree(created).get("id").asLong();
+
+        mvc.perform(get("/api/invoices/next-numbers")
+                        .param("issuerTaxId", "1000000000033").param("issuerName", "บริษัท คำนำหน้า จำกัด"))
+                .andExpect(jsonPath("$.invoiceNo").value("INV-005"))
+                .andExpect(jsonPath("$.poNo").value("001"));
+        createInvoice("INV-005", null, "1000000000033", "บริษัท คำนำหน้า จำกัด");
+        mvc.perform(get("/api/invoices/next-numbers")
+                        .param("issuerTaxId", "1000000000033").param("issuerName", "บริษัท คำนำหน้า จำกัด"))
+                .andExpect(jsonPath("$.invoiceNo").value("INV-006"));
+
+        // แก้ข้อมูลผู้ออกจากหน้าเก่าที่ไม่รู้จักช่องเลขที่ (ไม่ส่งมา) → คงค่าเดิม ไม่รีเซ็ต
+        mvc.perform(put("/api/issuers/{id}", id).contentType(MediaType.APPLICATION_JSON)
+                        .content(om.writeValueAsString(Map.of("name", "บริษัท คำนำหน้า จำกัด", "taxId", "1000000000033"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.invoicePrefix").value("INV-"))
+                .andExpect(jsonPath("$.invoiceStart").value(5));
+
+        // คำนำหน้าที่มีช่องว่าง/อักขระแปลก ๆ ไม่ผ่าน
+        mvc.perform(post("/api/issuers").contentType(MediaType.APPLICATION_JSON)
+                        .content(om.writeValueAsString(Map.of("name", "x", "invoicePrefix", "IN V"))))
                 .andExpect(status().isBadRequest());
     }
 }

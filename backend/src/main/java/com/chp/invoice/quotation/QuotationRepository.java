@@ -17,9 +17,10 @@ public interface QuotationRepository extends JpaRepository<Quotation, Long> {
     @EntityGraph(attributePaths = "items")
     Optional<Quotation> findWithItemsById(Long id);
 
-    // สำหรับออกเลขรันไม่ให้ซ้ำ — ดึงเฉพาะเลขที่มีอยู่แล้วมาคำนวณในหน่วยความจำ
-    @Query("select q.quotationNo from Quotation q")
-    List<String> findAllQuotationNos();
+    // สำหรับออกเลขรันไม่ให้ซ้ำ — ดึงเฉพาะเลขที่กับผู้เสนอราคามาคำนวณในหน่วยความจำ (แยกตามผู้เสนอราคาด้วย DocumentOwner)
+    // แถวละ [เลขที่ใบเสนอราคา, เลขผู้เสียภาษีผู้เสนอราคา, ชื่อผู้เสนอราคา]
+    @Query("select q.quotationNo, q.sellerTaxId, q.sellerName from Quotation q")
+    List<Object[]> findNumbersWithSeller();
 
     /**
      * ใส่โลโก้ให้ใบเสนอราคาเดิมของผู้เสนอราคารายนี้ ที่ยังไม่มีโลโก้ (เทียบชื่อ + เลขภาษี)

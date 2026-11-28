@@ -54,6 +54,10 @@ public class IssuerService {
         i.setAddress(trimOrNull(req.address()));
         i.setEmail(trimOrNull(req.email()));
         i.setPhone(trimOrNull(req.phone()));
+        if (req.invoicePrefix() != null) i.setInvoicePrefix(req.invoicePrefix().trim());
+        if (req.invoiceStart() != null) i.setInvoiceStart(req.invoiceStart());
+        if (req.receiptPrefix() != null) i.setReceiptPrefix(req.receiptPrefix().trim());
+        if (req.receiptStart() != null) i.setReceiptStart(req.receiptStart());
     }
 
     private static String trimOrNull(String v) {
