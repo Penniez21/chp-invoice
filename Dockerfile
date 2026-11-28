@@ -14,6 +14,10 @@ RUN npm run build
 FROM maven:3.9-eclipse-temurin-21 AS backend
 WORKDIR /app/backend
 
+# โหลด dependency ผ่าน mirror ของ Google แทน Maven Central ตรง ๆ — Central ตอบ 429 Too Many Requests
+# กับเครื่อง build ของ Render จน deploy ล้ม (ดูเหตุผลใน backend/docker-maven-settings.xml)
+COPY backend/docker-maven-settings.xml /root/.m2/settings.xml
+
 # คัดลอก pom ก่อนเพื่อให้ layer ของ dependency ถูก cache ไว้
 COPY backend/pom.xml ./
 RUN mvn -B -q dependency:go-offline

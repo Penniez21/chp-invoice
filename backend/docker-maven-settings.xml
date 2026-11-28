@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ใช้เฉพาะตอน build ใน Docker (ดู Dockerfile) — ไม่กระทบ Maven บนเครื่องผู้พัฒนาและ CI
+
+  Maven Central จำกัดจำนวนคำขอ (ตอบ 429 Too Many Requests) จาก IP ที่ใช้ร่วมกันของเครื่อง build บน Render
+  deploy วันที่ 2026-11-28 ล้ม 2 รอบติดที่ไลบรารีชุดเดิม (รอ retry ~5 นาทีแล้วจบด้วย exit 1)
+  จึงให้โหลดผ่าน mirror ของ Google ที่สำเนา Maven Central ไว้ (ไฟล์ชุดเดียวกัน แต่ไม่จำกัดแบบนั้น)
+-->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.2.0 https://maven.apache.org/xsd/settings-1.2.0.xsd">
+  <mirrors>
+    <mirror>
+      <id>google-maven-central</id>
+      <name>Google mirror of Maven Central</name>
+      <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+      <mirrorOf>central</mirrorOf>
+    </mirror>
+  </mirrors>
+</settings>
