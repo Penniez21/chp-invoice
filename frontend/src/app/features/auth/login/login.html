@@ -1,4 +1,6 @@
-<div class="flex min-h-screen">
+<!-- ทั้งจอ: แยกซ้าย/ขวาด้านบน + แถบท้ายจอประจำบริษัทเต็มขอบด้านล่าง -->
+<div class="flex min-h-screen flex-col">
+<div class="flex flex-1">
 
   <!-- ===== Left: brand showcase ===== -->
   <div class="relative hidden overflow-hidden lg:flex lg:w-1/2 xl:w-3/5"
@@ -51,7 +53,8 @@
         </div>
       </div>
 
-      <p class="text-xs text-white/50">© 2026 TaxFlow · ระบบทำรายงานผู้เสียภาษี</p>
+      <!-- ลิขสิทธิ์อยู่ที่แถบท้ายจอแล้ว ตรงนี้เหลือแค่ชื่อระบบ -->
+      <p class="text-xs text-white/50">TaxFlow · ระบบทำรายงานผู้เสียภาษี</p>
     </div>
   </div>
 
@@ -105,4 +108,7 @@
       </form>
     </div>
   </div>
+</div>
+
+<app-company-footer />
 </div>

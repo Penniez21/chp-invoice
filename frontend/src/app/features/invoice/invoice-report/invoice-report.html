@@ -8,17 +8,17 @@
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div class="flex gap-2">
         @if (invoice(); as inv) {
-          <a [routerLink]="['/invoices', inv.id, 'edit']" class="btn btn--ghost">← แก้ไขข้อมูล</a>
+          <a [routerLink]="['/invoices', inv.id, 'edit']" class="btn btn--ghost"><app-icon name="arrowLeft" [size]="16" /> แก้ไขข้อมูล</a>
         }
-        <a routerLink="/invoices/new" class="btn btn--ghost">＋ ใบใหม่</a>
+        <a routerLink="/invoices/new" class="btn btn--ghost"><app-icon name="plus" [size]="16" [stroke]="2.2" /> ใบใหม่</a>
       </div>
       <div class="flex w-full items-center gap-2 sm:w-auto">
         <a routerLink="/dashboard" class="btn btn--ghost max-sm:!hidden">แดชบอร์ด</a>
         @if (invoice()) {
-          <button class="btn btn--ghost flex-1 sm:flex-none" (click)="openPreview()">🖨️ พิมพ์</button>
+          <button class="btn btn--ghost flex-1 sm:flex-none" (click)="openPreview()"><app-icon name="printer" [size]="16" /> พิมพ์</button>
           <button class="btn btn--primary flex-1 sm:flex-none" [disabled]="pdfLoading()" (click)="downloadPdf()">
             @if (pdfLoading()) { <span class="spinner spinner--sm" style="--color-primary:#fff"></span> กำลังสร้าง… }
-            @else { ⬇ ดาวน์โหลด PDF }
+            @else { <app-icon name="download" [size]="16" /> ดาวน์โหลด PDF }
           </button>
         }
       </div>
@@ -41,7 +41,7 @@
           </div>
           <button class="btn btn--primary btn--sm shrink-0" [disabled]="savingIssuer()" (click)="saveIssuer()">
             @if (savingIssuer()) { <span class="spinner spinner--sm" style="--color-primary:#fff"></span> กำลังบันทึก… }
-            @else { ＋ บันทึกผู้ออก }
+            @else { <app-icon name="plus" [size]="16" [stroke]="2.2" /> บันทึกผู้ออก }
           </button>
         </div>
       }
@@ -57,7 +57,7 @@
           </div>
           <button class="btn btn--primary btn--sm shrink-0" [disabled]="savingRecipient()" (click)="saveRecipient()">
             @if (savingRecipient()) { <span class="spinner spinner--sm" style="--color-primary:#fff"></span> กำลังบันทึก… }
-            @else { ＋ บันทึกผู้รับ }
+            @else { <app-icon name="plus" [size]="16" [stroke]="2.2" /> บันทึกผู้รับ }
           </button>
         </div>
       }
@@ -71,7 +71,7 @@
               ยังไม่มีบัญชีธนาคารในระบบ — เพิ่มบัญชีเพื่อให้แสดงในเอกสารใบแจ้งหนี้
             </span>
           </div>
-          <a routerLink="/settings/banks" class="btn btn--ghost btn--sm shrink-0">＋ เพิ่มบัญชีธนาคาร</a>
+          <a routerLink="/settings/banks" class="btn btn--ghost btn--sm shrink-0"><app-icon name="plus" [size]="16" [stroke]="2.2" /> เพิ่มบัญชีธนาคาร</a>
         </div>
       }
 
@@ -328,8 +328,8 @@
               {{ zoomPercent() }}%
             </button>
             <button type="button" class="preview__btn" (click)="zoomBy(0.1)" title="ขยาย">+</button>
-            <button type="button" class="btn btn--primary ml-1.5" (click)="printFromPreview()">🖨️ สั่งพิมพ์</button>
-            <button type="button" class="preview__btn" (click)="closePreview()" title="ปิด (Esc)">✕</button>
+            <button type="button" class="btn btn--primary ml-1.5" (click)="printFromPreview()"><app-icon name="printer" [size]="16" /> สั่งพิมพ์</button>
+            <button type="button" class="preview__btn" (click)="closePreview()" title="ปิด (Esc)"><app-icon name="close" [size]="18" /></button>
           </div>
         </div>
 

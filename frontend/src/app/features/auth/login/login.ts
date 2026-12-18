@@ -3,10 +3,11 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../core/auth.service';
 import { Logo } from '../../../shared/logo/logo';
+import { CompanyFooter } from '../../../shared/company/company-footer';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, Logo],
+  imports: [ReactiveFormsModule, Logo, CompanyFooter],
   templateUrl: './login.html',
 })
 export class Login {

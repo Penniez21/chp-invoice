@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { Icon } from '../../../shared/icon/icon';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Spinner } from '../../../shared/spinner/spinner';
 import { AddressPicker } from '../../../shared/address/address-picker';
@@ -16,7 +17,7 @@ import { DEFAULT_NUMBERING, NUMBER_PREFIX_PATTERN, numberPreview } from '../../.
 
 @Component({
   selector: 'app-issuer-settings',
-  imports: [ReactiveFormsModule, Spinner, AddressPicker, DigitsOnly, Pagination, BranchInput],
+  imports: [ReactiveFormsModule, Spinner, AddressPicker, DigitsOnly, Pagination, BranchInput, Icon],
   templateUrl: './issuer-settings.html',
 })
 export class IssuerSettings {

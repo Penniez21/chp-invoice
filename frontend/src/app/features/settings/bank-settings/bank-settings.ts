@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { Icon } from '../../../shared/icon/icon';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Spinner } from '../../../shared/spinner/spinner';
 import { DigitsOnly } from '../../../shared/digits-only';
@@ -32,7 +33,7 @@ const THAI_BANKS = [
 
 @Component({
   selector: 'app-bank-settings',
-  imports: [ReactiveFormsModule, Spinner, DigitsOnly, Switch, Pagination],
+  imports: [ReactiveFormsModule, Spinner, DigitsOnly, Switch, Pagination, Icon],
   templateUrl: './bank-settings.html',
 })
 export class BankSettings {

@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { Icon } from '../../../shared/icon/icon';
 import { AbstractControl, FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -20,7 +21,7 @@ import { autoNumberByOwner } from '../../../shared/document/auto-number';
 
 @Component({
   selector: 'app-quotation-form',
-  imports: [ReactiveFormsModule, RouterLink, Stepper, Spinner, AddressPicker, DatePicker, DigitsOnly, Combobox],
+  imports: [ReactiveFormsModule, RouterLink, Stepper, Spinner, AddressPicker, DatePicker, DigitsOnly, Combobox, Icon],
   templateUrl: './quotation-form.html',
 })
 export class QuotationForm implements OnInit {
@@ -58,8 +59,8 @@ export class QuotationForm implements OnInit {
   readonly id = input<string>();
 
   protected readonly steps: Step[] = [
-    { label: 'กรอกข้อมูล', icon: '✎' },
-    { label: 'ตรวจสอบ & รายงาน', icon: '📄' },
+    { label: 'กรอกข้อมูล', icon: 'edit' },
+    { label: 'ตรวจสอบ & รายงาน', icon: 'doc' },
   ];
 
   protected readonly vatModes: { mode: VatMode; label: string }[] = [

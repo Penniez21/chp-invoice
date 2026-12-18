@@ -1,4 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
+import { Icon } from '../../../shared/icon/icon';
 import { RouterLink } from '@angular/router';
 import { InvoiceResponse, InvoiceService } from '../invoice.service';
 import { InvoiceTable } from '../invoice-table/invoice-table';
@@ -6,7 +7,7 @@ import { InvoiceTable } from '../invoice-table/invoice-table';
 /** หน้า "ใบแจ้งหนี้ → รายการใบแจ้งหนี้" */
 @Component({
   selector: 'app-invoice-list',
-  imports: [RouterLink, InvoiceTable],
+  imports: [RouterLink, InvoiceTable, Icon],
   template: `
     <div class="mx-auto max-w-6xl">
       <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
@@ -14,7 +15,7 @@ import { InvoiceTable } from '../invoice-table/invoice-table';
           <h1 class="page-head__title">รายการใบแจ้งหนี้</h1>
           <p class="page-head__sub">ค้นหา ดูรายงาน แก้ไข หรือลบใบแจ้งหนี้ที่บันทึกไว้</p>
         </div>
-        <a routerLink="/invoices/new" class="btn btn--primary">＋ สร้างใบแจ้งหนี้</a>
+        <a routerLink="/invoices/new" class="btn btn--primary"><app-icon name="plus" [size]="16" [stroke]="2.2" /> สร้างใบแจ้งหนี้</a>
       </div>
 
       <section class="card animate-in overflow-visible">

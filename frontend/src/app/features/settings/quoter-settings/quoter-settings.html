@@ -132,7 +132,7 @@
       </div>
     } @else {
       <div class="border-b border-line px-5 py-4">
-        <input class="inp" placeholder="🔍 ค้นหาชื่อบริษัท / บุคคล / เลขภาษี / เบอร์โทร / อีเมล / ที่อยู่…"
+        <input class="inp" placeholder="ค้นหาชื่อบริษัท / บุคคล / เลขภาษี / เบอร์โทร / อีเมล / ที่อยู่…"
                [value]="search()" (input)="onSearch($any($event.target).value)" />
       </div>
       @if (!filtered().length) {
@@ -154,8 +154,8 @@
                 @if (r.contactName) { <p class="text-xs text-ink-soft">ผู้เสนอราคา: <span class="text-ink">{{ r.contactName }}</span></p> }
               </div>
               <div class="-mr-2 flex shrink-0">
-                <button type="button" class="icon-btn" title="แก้ไข" (click)="openEdit(r)">✎</button>
-                <button type="button" class="icon-btn icon-btn--danger" title="ลบ" (click)="remove(r)">🗑</button>
+                <button type="button" class="icon-btn" title="แก้ไข" (click)="openEdit(r)"><app-icon name="edit" [size]="17" /></button>
+                <button type="button" class="icon-btn icon-btn--danger" title="ลบ" (click)="remove(r)"><app-icon name="trash" [size]="17" /></button>
               </div>
             </li>
           }
@@ -193,8 +193,8 @@
                   </td>
                   <td class="max-w-[18rem] px-5 py-3 text-ink-soft">{{ r.address || '-' }}</td>
                   <td class="whitespace-nowrap px-5 py-3 text-center">
-                    <button type="button" class="icon-btn" title="แก้ไข" (click)="openEdit(r)">✎</button>
-                    <button type="button" class="icon-btn icon-btn--danger" title="ลบ" (click)="remove(r)">🗑</button>
+                    <button type="button" class="icon-btn" title="แก้ไข" (click)="openEdit(r)"><app-icon name="edit" [size]="17" /></button>
+                    <button type="button" class="icon-btn icon-btn--danger" title="ลบ" (click)="remove(r)"><app-icon name="trash" [size]="17" /></button>
                   </td>
                 </tr>
               }

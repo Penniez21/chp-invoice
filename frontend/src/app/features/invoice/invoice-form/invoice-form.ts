@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { Icon } from '../../../shared/icon/icon';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -23,7 +24,7 @@ import { autoNumberByOwner } from '../../../shared/document/auto-number';
 
 @Component({
   selector: 'app-invoice-form',
-  imports: [ReactiveFormsModule, RouterLink, Stepper, Spinner, AddressPicker, DatePicker, DigitsOnly, Combobox, TransferAccounts],
+  imports: [ReactiveFormsModule, RouterLink, Stepper, Spinner, AddressPicker, DatePicker, DigitsOnly, Combobox, TransferAccounts, Icon],
   templateUrl: './invoice-form.html',
 })
 export class InvoiceForm implements OnInit {
@@ -65,8 +66,8 @@ export class InvoiceForm implements OnInit {
   readonly id = input<string>();
 
   protected readonly steps: Step[] = [
-    { label: 'กรอกข้อมูล', icon: '✎' },
-    { label: 'ตรวจสอบ & รายงาน', icon: '📄' },
+    { label: 'กรอกข้อมูล', icon: 'edit' },
+    { label: 'ตรวจสอบ & รายงาน', icon: 'doc' },
   ];
 
   protected readonly saving = signal(false);

@@ -7,17 +7,17 @@
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div class="flex gap-2">
         @if (quotation(); as q) {
-          <a [routerLink]="['/quotations', q.id, 'edit']" class="btn btn--ghost">← แก้ไขข้อมูล</a>
+          <a [routerLink]="['/quotations', q.id, 'edit']" class="btn btn--ghost"><app-icon name="arrowLeft" [size]="16" /> แก้ไขข้อมูล</a>
         }
-        <a routerLink="/quotations/new" class="btn btn--ghost">＋ ใบใหม่</a>
+        <a routerLink="/quotations/new" class="btn btn--ghost"><app-icon name="plus" [size]="16" [stroke]="2.2" /> ใบใหม่</a>
       </div>
       <div class="flex w-full items-center gap-2 sm:w-auto">
         <a routerLink="/quotations" class="btn btn--ghost max-sm:!hidden">รายการใบเสนอราคา</a>
         @if (quotation()) {
-          <button class="btn btn--ghost flex-1 sm:flex-none" (click)="openPreview()">🖨️ พิมพ์</button>
+          <button class="btn btn--ghost flex-1 sm:flex-none" (click)="openPreview()"><app-icon name="printer" [size]="16" /> พิมพ์</button>
           <button class="btn btn--primary flex-1 sm:flex-none" [disabled]="pdfLoading()" (click)="downloadPdf()">
             @if (pdfLoading()) { <span class="spinner spinner--sm" style="--color-primary:#fff"></span> กำลังสร้าง… }
-            @else { ⬇ ดาวน์โหลด PDF }
+            @else { <app-icon name="download" [size]="16" /> ดาวน์โหลด PDF }
           </button>
         }
       </div>
@@ -39,7 +39,7 @@
             </div>
             <button class="btn btn--primary btn--sm shrink-0" [disabled]="savingQuoter()" (click)="saveQuoter()">
               @if (savingQuoter()) { <span class="spinner spinner--sm" style="--color-primary:#fff"></span> กำลังบันทึก… }
-              @else { ＋ บันทึกผู้เสนอราคา }
+              @else { <app-icon name="plus" [size]="16" [stroke]="2.2" /> บันทึกผู้เสนอราคา }
             </button>
           </div>
         }
@@ -54,7 +54,7 @@
             </div>
             <button class="btn btn--primary btn--sm shrink-0" [disabled]="savingCustomer()" (click)="saveCustomer()">
               @if (savingCustomer()) { <span class="spinner spinner--sm" style="--color-primary:#fff"></span> กำลังบันทึก… }
-              @else { ＋ บันทึกลูกค้า }
+              @else { <app-icon name="plus" [size]="16" [stroke]="2.2" /> บันทึกลูกค้า }
             </button>
           </div>
         }
@@ -295,8 +295,8 @@
               {{ zoomPercent() }}%
             </button>
             <button type="button" class="preview__btn" (click)="zoomBy(0.1)" title="ขยาย">+</button>
-            <button type="button" class="btn btn--primary ml-1.5" (click)="printFromPreview()">🖨️ สั่งพิมพ์</button>
-            <button type="button" class="preview__btn" (click)="closePreview()" title="ปิด (Esc)">✕</button>
+            <button type="button" class="btn btn--primary ml-1.5" (click)="printFromPreview()"><app-icon name="printer" [size]="16" /> สั่งพิมพ์</button>
+            <button type="button" class="preview__btn" (click)="closePreview()" title="ปิด (Esc)"><app-icon name="close" [size]="18" /></button>
           </div>
         </div>
 

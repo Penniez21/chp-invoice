@@ -1,4 +1,5 @@
 import { Component, computed, inject, input, numberAttribute, signal } from '@angular/core';
+import { Icon } from '../../../shared/icon/icon';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { WhtCertificate, WhtService } from '../wht.service';
@@ -58,7 +59,7 @@ const ROW5_TEXT = [
 
 @Component({
   selector: 'app-wht-report',
-  imports: [RouterLink, Spinner, NgTemplateOutlet],
+  imports: [RouterLink, Spinner, NgTemplateOutlet, Icon],
   templateUrl: './wht-report.html',
   // เส้นจุดให้กรอก (วันที่ / บาท / สตางค์) — ใช้คลาสเดียวกันทุกช่อง ไม่ให้เส้นทึบที่คั่นบาท|สตางค์กลายเป็นเส้นจุดไปด้วย
   styles: ['.wht-dots { border-bottom: 1px dotted #000; }'],

@@ -4,13 +4,15 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter, map } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { ThemeService, ThemeMode } from '../../core/theme.service';
+import { Icon, IconName } from '../../shared/icon/icon';
+import { CompanyFooter } from '../../shared/company/company-footer';
 import { Logo } from '../../shared/logo/logo';
 import { ToastHost } from '../../shared/toast/toast-host';
 import { ConfirmHost } from '../../shared/confirm/confirm-host';
 
 interface NavItem {
   label: string;
-  icon: string;
+  icon: IconName;
   link: string;
   exact?: boolean;
 }
@@ -19,7 +21,7 @@ interface NavItem {
 interface NavGroup {
   key: string;
   label: string;
-  icon: string;
+  icon: IconName;
   children: NavItem[];
 }
 
@@ -27,7 +29,7 @@ type NavEntry = ({ kind: 'link' } & NavItem) | ({ kind: 'group' } & NavGroup);
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Logo, ToastHost, ConfirmHost],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Logo, CompanyFooter, ToastHost, ConfirmHost],
   templateUrl: './shell.html',
 })
 export class Shell {
@@ -41,55 +43,55 @@ export class Shell {
   protected readonly userMenuOpen = signal(false);
 
   protected readonly nav: NavEntry[] = [
-    { kind: 'link', label: 'แดชบอร์ด', icon: '▚', link: '/dashboard', exact: true },
+    { kind: 'link', label: 'แดชบอร์ด', icon: 'dashboard', link: '/dashboard', exact: true },
     {
-      kind: 'group', key: 'invoice', label: 'ใบแจ้งหนี้', icon: '▤',
+      kind: 'group', key: 'invoice', label: 'ใบแจ้งหนี้', icon: 'invoice',
       children: [
-        { label: 'รายการใบแจ้งหนี้', icon: '☰', link: '/invoices', exact: true },
-        { label: 'สร้างใบแจ้งหนี้', icon: '✎', link: '/invoices/new', exact: true },
-        { label: 'ผู้ออก', icon: '☻', link: '/settings/issuers' },
-        { label: 'ผู้รับ', icon: '☺', link: '/settings/recipients' },
-        { label: 'บัญชีธนาคาร', icon: '𝗕', link: '/settings/banks' },
+        { label: 'รายการใบแจ้งหนี้', icon: 'list', link: '/invoices', exact: true },
+        { label: 'สร้างใบแจ้งหนี้', icon: 'plus', link: '/invoices/new', exact: true },
+        { label: 'ผู้ออก', icon: 'building', link: '/settings/issuers' },
+        { label: 'ผู้รับ', icon: 'users', link: '/settings/recipients' },
+        { label: 'บัญชีธนาคาร', icon: 'bank', link: '/settings/banks' },
       ],
     },
     {
       // ผู้ออก / ผู้รับ / บัญชีธนาคาร เป็นหน้าเดียวกับในกลุ่มใบแจ้งหนี้ (ข้อมูลชุดเดียวกัน)
       // ใส่ซ้ำไว้ให้กดได้จากเมนูนี้เลย — ไฮไลต์ตามกลุ่มที่กดเข้ามา ดู activeGroup
-      kind: 'group', key: 'receipt', label: 'ใบเสร็จรับเงิน', icon: '▣',
+      kind: 'group', key: 'receipt', label: 'ใบเสร็จรับเงิน', icon: 'receipt',
       children: [
-        { label: 'รายการใบเสร็จรับเงิน', icon: '☰', link: '/receipts', exact: true },
-        { label: 'สร้างใบเสร็จรับเงิน', icon: '✎', link: '/receipts/new', exact: true },
-        { label: 'ผู้ออก', icon: '☻', link: '/settings/issuers' },
-        { label: 'ผู้รับ', icon: '☺', link: '/settings/recipients' },
-        { label: 'บัญชีธนาคาร', icon: '𝗕', link: '/settings/banks' },
+        { label: 'รายการใบเสร็จรับเงิน', icon: 'list', link: '/receipts', exact: true },
+        { label: 'สร้างใบเสร็จรับเงิน', icon: 'plus', link: '/receipts/new', exact: true },
+        { label: 'ผู้ออก', icon: 'building', link: '/settings/issuers' },
+        { label: 'ผู้รับ', icon: 'users', link: '/settings/recipients' },
+        { label: 'บัญชีธนาคาร', icon: 'bank', link: '/settings/banks' },
       ],
     },
     {
-      kind: 'group', key: 'quotation', label: 'ใบเสนอราคา', icon: '◈',
+      kind: 'group', key: 'quotation', label: 'ใบเสนอราคา', icon: 'quotation',
       children: [
-        { label: 'รายการใบเสนอราคา', icon: '☰', link: '/quotations', exact: true },
-        { label: 'สร้างใบเสนอราคา', icon: '✎', link: '/quotations/new', exact: true },
-        { label: 'ผู้เสนอราคา', icon: '☻', link: '/settings/quoters' },
-        { label: 'ลูกค้า', icon: '☺', link: '/settings/customers' },
+        { label: 'รายการใบเสนอราคา', icon: 'list', link: '/quotations', exact: true },
+        { label: 'สร้างใบเสนอราคา', icon: 'plus', link: '/quotations/new', exact: true },
+        { label: 'ผู้เสนอราคา', icon: 'building', link: '/settings/quoters' },
+        { label: 'ลูกค้า', icon: 'users', link: '/settings/customers' },
       ],
     },
     {
       // บันทึกรายจ่ายของแต่ละโครงการ + สรุปยอดรายวัน / รายเดือน / รายปี
-      kind: 'group', key: 'expense', label: 'บันทึกรายจ่าย', icon: '฿',
+      kind: 'group', key: 'expense', label: 'บันทึกรายจ่าย', icon: 'expense',
       children: [
-        { label: 'สรุปรายจ่าย', icon: '☰', link: '/expenses', exact: true },
-        { label: 'บันทึกรายจ่าย', icon: '✎', link: '/expenses/new', exact: true },
+        { label: 'สรุปรายจ่าย', icon: 'list', link: '/expenses', exact: true },
+        { label: 'บันทึกรายจ่าย', icon: 'plus', link: '/expenses/new', exact: true },
       ],
     },
     {
       // หนังสือรับรองการหักภาษี ณ ที่จ่าย (50 ทวิ) — กรอกตามแบบ ภ.ง.ด.3 ของกรมสรรพากร
-      kind: 'group', key: 'wht', label: 'ภาษีหัก ณ ที่จ่าย', icon: '◉',
+      kind: 'group', key: 'wht', label: 'ภาษีหัก ณ ที่จ่าย', icon: 'tax',
       children: [
-        { label: 'รายการหนังสือรับรอง', icon: '☰', link: '/wht', exact: true },
-        { label: 'กรอกแบบฟอร์ม', icon: '✎', link: '/wht/new', exact: true },
+        { label: 'รายการหนังสือรับรอง', icon: 'list', link: '/wht', exact: true },
+        { label: 'กรอกแบบฟอร์ม', icon: 'plus', link: '/wht/new', exact: true },
       ],
     },
-    { kind: 'link', label: 'บัญชีผู้ใช้', icon: '⚙', link: '/settings/account' },
+    { kind: 'link', label: 'บัญชีผู้ใช้', icon: 'account', link: '/settings/account' },
   ];
 
   /**
@@ -137,10 +139,10 @@ export class Shell {
     return path === item.link || (!item.exact && path.startsWith(item.link + '/'));
   }
 
-  protected readonly themes: { mode: ThemeMode; icon: string; title: string }[] = [
-    { mode: 'light', icon: '☀', title: 'สว่าง' },
-    { mode: 'soft', icon: '❀', title: 'นุ่มนวล' },
-    { mode: 'dark', icon: '☾', title: 'มืด' },
+  protected readonly themes: { mode: ThemeMode; icon: IconName; title: string }[] = [
+    { mode: 'light', icon: 'sun', title: 'สว่าง' },
+    { mode: 'soft', icon: 'leaf', title: 'นุ่มนวล' },
+    { mode: 'dark', icon: 'moon', title: 'มืด' },
   ];
 
   protected readonly initials = computed(() =>

@@ -4,17 +4,17 @@
   <div class="mb-6 flex flex-wrap items-center justify-between gap-2 print:hidden">
     <div class="flex gap-2">
       @if (cert(); as c) {
-        <a [routerLink]="['/wht', c.id, 'edit']" class="btn btn--ghost">← แก้ไขข้อมูล</a>
+        <a [routerLink]="['/wht', c.id, 'edit']" class="btn btn--ghost"><app-icon name="arrowLeft" [size]="16" /> แก้ไขข้อมูล</a>
       }
-      <a routerLink="/wht/new" class="btn btn--ghost">＋ ฉบับใหม่</a>
+      <a routerLink="/wht/new" class="btn btn--ghost"><app-icon name="plus" [size]="16" [stroke]="2.2" /> ฉบับใหม่</a>
     </div>
     <div class="flex w-full items-center gap-2 sm:w-auto">
       <a routerLink="/wht" class="btn btn--ghost max-sm:!hidden">รายการหนังสือรับรอง</a>
       @if (cert()) {
-        <button class="btn btn--ghost flex-1 sm:flex-none" (click)="openPreview()">🖨️ พิมพ์</button>
+        <button class="btn btn--ghost flex-1 sm:flex-none" (click)="openPreview()"><app-icon name="printer" [size]="16" /> พิมพ์</button>
         <button class="btn btn--primary flex-1 sm:flex-none" [disabled]="pdfLoading()" (click)="downloadPdf()">
           @if (pdfLoading()) { <span class="spinner spinner--sm" style="--color-primary:#fff"></span> กำลังสร้าง… }
-          @else { ⬇ ดาวน์โหลด PDF }
+          @else { <app-icon name="download" [size]="16" /> ดาวน์โหลด PDF }
         </button>
       }
     </div>
@@ -331,8 +331,8 @@
             <button type="button" class="preview__btn" (click)="zoomBy(-0.1)" title="ย่อ">−</button>
             <button type="button" class="preview__btn preview__btn--wide" (click)="fitZoom()" title="พอดีหน้าจอ">{{ zoomPercent() }}%</button>
             <button type="button" class="preview__btn" (click)="zoomBy(0.1)" title="ขยาย">+</button>
-            <button type="button" class="btn btn--primary ml-1.5" (click)="printFromPreview()">🖨️ สั่งพิมพ์</button>
-            <button type="button" class="preview__btn" (click)="closePreview()" title="ปิด (Esc)">✕</button>
+            <button type="button" class="btn btn--primary ml-1.5" (click)="printFromPreview()"><app-icon name="printer" [size]="16" /> สั่งพิมพ์</button>
+            <button type="button" class="preview__btn" (click)="closePreview()" title="ปิด (Esc)"><app-icon name="close" [size]="18" /></button>
           </div>
         </div>
         <div class="preview__scroll" (click)="onPreviewBackdrop($event)">

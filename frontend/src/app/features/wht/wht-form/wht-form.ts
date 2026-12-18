@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { Icon } from '../../../shared/icon/icon';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -26,7 +27,7 @@ import {
  */
 @Component({
   selector: 'app-wht-form',
-  imports: [ReactiveFormsModule, RouterLink, Spinner, AddressPicker, DatePicker, DigitsOnly, Combobox],
+  imports: [ReactiveFormsModule, RouterLink, Spinner, AddressPicker, DatePicker, DigitsOnly, Combobox, Icon],
   templateUrl: './wht-form.html',
 })
 export class WhtForm implements OnInit {

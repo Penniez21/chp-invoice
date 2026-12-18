@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { Icon } from '../../../shared/icon/icon';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Spinner } from '../../../shared/spinner/spinner';
 import { AddressPicker } from '../../../shared/address/address-picker';
@@ -13,7 +14,7 @@ import { createPaginator } from '../../../shared/pagination/paginator';
 
 @Component({
   selector: 'app-customer-settings',
-  imports: [ReactiveFormsModule, Spinner, AddressPicker, DigitsOnly, Pagination],
+  imports: [ReactiveFormsModule, Spinner, AddressPicker, DigitsOnly, Pagination, Icon],
   templateUrl: './customer-settings.html',
 })
 export class CustomerSettings {

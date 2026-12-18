@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { Icon } from '../../../shared/icon/icon';
 import { Router, RouterLink } from '@angular/router';
 import { WhtCertificate, WhtService } from '../wht.service';
 import { Spinner } from '../../../shared/spinner/spinner';
@@ -13,7 +14,7 @@ import { WHT_FORM_TYPES, payeeFullName } from '../wht-options';
 /** หน้า "ภาษีหัก ณ ที่จ่าย → รายการหนังสือรับรอง" */
 @Component({
   selector: 'app-wht-list',
-  imports: [RouterLink, Spinner, Pagination],
+  imports: [RouterLink, Spinner, Pagination, Icon],
   templateUrl: './wht-list.html',
 })
 export class WhtList {

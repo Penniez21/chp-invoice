@@ -1,4 +1,5 @@
 import { Component, computed, inject, input, numberAttribute, signal } from '@angular/core';
+import { Icon } from '../../../shared/icon/icon';
 import { NgClass, NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ReceiptResponse, ReceiptService } from '../receipt.service';
@@ -15,7 +16,7 @@ import { apiErrorMessage } from '../../../core/api-error';
 
 @Component({
   selector: 'app-receipt-report',
-  imports: [RouterLink, Stepper, Spinner, NgTemplateOutlet, NgClass],
+  imports: [RouterLink, Stepper, Spinner, NgTemplateOutlet, NgClass, Icon],
   templateUrl: './receipt-report.html',
   // block — ต้องวัดความกว้างของ host ได้ (ค่าเริ่มต้นของ custom element เป็น inline ซึ่ง clientWidth = 0)
   host: { class: 'block', '(document:keydown.escape)': 'closePreview()' },
@@ -55,8 +56,8 @@ export class ReceiptReport extends DocumentPage {
   readonly id = input(0, { transform: numberAttribute });
 
   protected readonly steps: Step[] = [
-    { label: 'กรอกข้อมูล', icon: '✎' },
-    { label: 'ตรวจสอบ & รายงาน', icon: '📄' },
+    { label: 'กรอกข้อมูล', icon: 'edit' },
+    { label: 'ตรวจสอบ & รายงาน', icon: 'doc' },
   ];
 
   /** บัญชีธนาคารที่เลือกไว้ใน "ตั้งค่า → บัญชีธนาคาร" (สูงสุด 3 บัญชี) */

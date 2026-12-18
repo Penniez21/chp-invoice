@@ -1,4 +1,5 @@
 import { Component, computed, inject, input, numberAttribute, signal } from '@angular/core';
+import { Icon } from '../../../shared/icon/icon';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { QuotationResponse, QuotationService } from '../quotation.service';
@@ -21,7 +22,7 @@ const LOGO_TONE = [39, 53, 75] as const;
 
 @Component({
   selector: 'app-quotation-report',
-  imports: [RouterLink, Stepper, Spinner, NgTemplateOutlet],
+  imports: [RouterLink, Stepper, Spinner, NgTemplateOutlet, Icon],
   templateUrl: './quotation-report.html',
   // block — ต้องวัดความกว้างของ host ได้ (ค่าเริ่มต้นของ custom element เป็น inline ซึ่ง clientWidth = 0)
   host: { class: 'block', '(document:keydown.escape)': 'closePreview()' },
@@ -35,8 +36,8 @@ export class QuotationReport extends DocumentPage {
   readonly id = input(0, { transform: numberAttribute });
 
   protected readonly steps: Step[] = [
-    { label: 'กรอกข้อมูล', icon: '✎' },
-    { label: 'ตรวจสอบ & รายงาน', icon: '📄' },
+    { label: 'กรอกข้อมูล', icon: 'edit' },
+    { label: 'ตรวจสอบ & รายงาน', icon: 'doc' },
   ];
 
   protected readonly quotation = signal<QuotationResponse | null>(null);

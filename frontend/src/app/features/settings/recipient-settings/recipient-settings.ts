@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { Icon } from '../../../shared/icon/icon';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Spinner } from '../../../shared/spinner/spinner';
 import { AddressPicker } from '../../../shared/address/address-picker';
@@ -15,7 +16,7 @@ import { branchLabel } from '../../../shared/document/branch';
 
 @Component({
   selector: 'app-recipient-settings',
-  imports: [ReactiveFormsModule, Spinner, AddressPicker, DigitsOnly, Pagination, BranchInput],
+  imports: [ReactiveFormsModule, Spinner, AddressPicker, DigitsOnly, Pagination, BranchInput, Icon],
   templateUrl: './recipient-settings.html',
 })
 export class RecipientSettings {

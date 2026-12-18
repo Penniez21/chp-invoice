@@ -1,15 +1,16 @@
 <div class="flex min-h-screen print:min-h-0">
 
-  <!-- ===== Sidebar ===== -->
+  <!-- ===== Sidebar =====
+       มือถือ: ลิ้นชักชิดซ้ายเต็มความสูง · จอใหญ่ (lg): แผงลอยห่างขอบจอ 12px มุมโค้ง (.sidebar) -->
   <aside
-    class="fixed inset-y-0 left-0 z-40 flex flex-col border-r border-line bg-surface transition-all duration-300 ease-out lg:translate-x-0 print:hidden"
+    class="sidebar fixed inset-y-0 left-0 z-40 flex flex-col transition-all duration-300 ease-out lg:inset-y-3 lg:left-3 lg:translate-x-0 print:hidden"
     [class.w-64]="!collapsed()"
     [class.w-20]="collapsed()"
     [class.-translate-x-full]="!mobileOpen()"
     [class.translate-x-0]="mobileOpen()">
 
     <!-- brand -->
-    <div class="flex h-16 items-center gap-2 px-4">
+    <div class="flex h-16 shrink-0 items-center gap-2 px-4">
       @if (!collapsed()) {
         <a routerLink="/dashboard"><app-logo [size]="34" [showWord]="true" /></a>
       } @else {
@@ -17,19 +18,21 @@
       }
     </div>
 
-    <!-- nav — เมนูหลัก + กลุ่มที่มีเมนูย่อย (ใบแจ้งหนี้ / ใบเสนอราคา)
+    <!-- nav — เมนูหลัก + กลุ่มที่มีเมนูย่อย
+         หน้าปัจจุบัน = แคปซูลสีแบรนด์ทึบ · ไอคอนอยู่ในวงกลม (.nav-link__icon)
          min-h-0 + overflow-y-auto: เมนูกางครบเกินความสูงจอเตี้ย ๆ ได้ ให้เลื่อนในแถบแทนการล้น -->
-    <nav class="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-4">
+    <nav class="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-2">
       @for (entry of nav; track entry.label) {
         @if (entry.kind === 'link') {
           <a [routerLink]="entry.link"
              routerLinkActive="nav-active"
              [routerLinkActiveOptions]="{ exact: !!entry.exact }"
+             [title]="collapsed() ? entry.label : ''"
              (click)="mobileOpen.set(false)"
-             class="nav-link group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-soft transition-all hover:bg-primary-soft hover:text-ink"
+             class="nav-link flex items-center gap-3 rounded-full p-1.5 text-sm font-medium text-ink-soft transition-all hover:bg-primary-soft/60 hover:text-ink"
              [class.justify-center]="collapsed()">
-            <span class="grid h-6 w-6 place-items-center text-lg leading-none">{{ entry.icon }}</span>
-            @if (!collapsed()) { <span>{{ entry.label }}</span> }
+            <span class="nav-link__icon"><app-icon [name]="entry.icon" [size]="18" /></span>
+            @if (!collapsed()) { <span class="mr-2 truncate">{{ entry.label }}</span> }
           </a>
         } @else {
           <div>
@@ -39,25 +42,26 @@
             <button type="button" (click)="toggleGroup(entry.key)"
                     [attr.aria-expanded]="!collapsed() && isOpen(entry.key)"
                     [title]="collapsed() ? entry.label : ''"
-                    class="nav-link group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-soft transition-all hover:bg-primary-soft hover:text-ink"
+                    class="nav-link flex w-full items-center gap-3 rounded-full p-1.5 text-sm font-medium text-ink-soft transition-all hover:bg-primary-soft/60 hover:text-ink"
                     [class.justify-center]="collapsed()"
                     [class.nav-open]="!collapsed() && isOpen(entry.key)"
                     [class.nav-active]="activeGroup() === entry.key && (collapsed() || !isOpen(entry.key))">
-              <span class="grid h-6 w-6 place-items-center text-lg leading-none">{{ entry.icon }}</span>
+              <span class="nav-link__icon"><app-icon [name]="entry.icon" [size]="18" /></span>
               @if (!collapsed()) {
-                <span class="flex-1 text-left">{{ entry.label }}</span>
-                <span class="text-xs text-ink-soft transition-transform duration-200" [class.rotate-180]="isOpen(entry.key)">▾</span>
+                <span class="min-w-0 flex-1 truncate text-left">{{ entry.label }}</span>
+                <app-icon name="chevronDown" [size]="16" class="mr-2 opacity-60 transition-transform duration-200"
+                          [class.rotate-180]="isOpen(entry.key)" />
               }
             </button>
             @if (!collapsed() && isOpen(entry.key)) {
-              <div class="animate-in ml-[1.35rem] mt-0.5 space-y-0.5 border-l border-line pl-2.5">
+              <div class="animate-in ml-[1.55rem] mt-1 space-y-0.5 border-l border-line pb-1 pl-2.5">
                 @for (child of entry.children; track child.link) {
                   <a [routerLink]="child.link"
                      [class.nav-active]="isChildActive(entry.key, child)"
                      (click)="pickChild(entry.key)"
-                     class="nav-link flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium text-ink-soft transition-all hover:bg-primary-soft hover:text-ink">
-                    <span class="grid w-4 place-items-center text-sm leading-none opacity-70">{{ child.icon }}</span>
-                    <span>{{ child.label }}</span>
+                     class="nav-link nav-link--child flex items-center gap-2.5 rounded-full px-3 py-2 text-[13px] font-medium text-ink-soft transition-all hover:bg-primary-soft/60 hover:text-ink">
+                    <app-icon [name]="child.icon" [size]="16" class="opacity-75" />
+                    <span class="truncate">{{ child.label }}</span>
                   </a>
                 }
               </div>
@@ -68,94 +72,109 @@
     </nav>
 
     <!-- collapse toggle (desktop) -->
-    <div class="hidden border-t border-line p-3 lg:block">
-      <button (click)="toggleCollapse()"
-              class="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm text-ink-soft transition hover:bg-primary-soft hover:text-ink"
+    <div class="hidden shrink-0 border-t border-line/70 p-3 lg:block">
+      <button (click)="toggleCollapse()" [title]="collapsed() ? 'ขยายเมนู' : ''"
+              class="nav-link flex w-full items-center gap-3 rounded-full p-1.5 text-sm text-ink-soft transition hover:bg-primary-soft/60 hover:text-ink"
               [class.justify-center]="collapsed()">
-        <span class="text-lg transition-transform duration-300" [class.rotate-180]="collapsed()">⟨</span>
-        @if (!collapsed()) { <span>ย่อเมนู</span> }
+        <span class="nav-link__icon">
+          <app-icon name="chevronLeft" [size]="18" class="transition-transform duration-300" [class.rotate-180]="collapsed()" />
+        </span>
+        @if (!collapsed()) { <span class="mr-2">ย่อเมนู</span> }
       </button>
     </div>
   </aside>
 
   <!-- mobile overlay -->
   @if (mobileOpen()) {
-    <div class="fixed inset-0 z-30 bg-black/40 lg:hidden" (click)="mobileOpen.set(false)"></div>
+    <div class="fixed inset-0 z-30 bg-ink/30 backdrop-blur-[2px] lg:hidden" (click)="mobileOpen.set(false)"></div>
   }
 
-  <!-- ===== Main ===== -->
+  <!-- ===== Main =====
+       เว้นซ้ายเท่าความกว้างแถบเมนู + ระยะลอย 12px สองข้าง (256+24 = 280 · ย่อ 80+24 = 104) -->
   <div class="flex min-w-0 flex-1 flex-col transition-all duration-300 print:!ml-0"
-       [class.lg:ml-64]="!collapsed()"
-       [class.lg:ml-20]="collapsed()">
+       [class.lg:ml-70]="!collapsed()"
+       [class.lg:ml-26]="collapsed()">
 
-    <!-- navbar -->
-    <header class="navbar glass sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-line px-4 sm:px-6 print:hidden">
-      <div class="flex min-w-0 items-center gap-3">
-        <button class="grid h-9 w-9 place-items-center rounded-lg text-ink-soft hover:bg-primary-soft lg:hidden"
-                (click)="mobileOpen.set(true)">☰</button>
-        <span class="navbar__mark"></span>
-        <div class="min-w-0 leading-tight">
-          <p class="navbar__title truncate text-base sm:text-lg">ระบบทำรายงานผู้เสียภาษี</p>
-          <p class="navbar__sub hidden sm:block">Taxpayer Report System</p>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2 sm:gap-3">
-        <!-- theme switcher — บนมือถือย้ายไปอยู่ในเมนูผู้ใช้ ให้ชื่อระบบมีที่พอไม่โดนตัดเหลือ "ระบบ…" -->
-        <div class="hidden items-center gap-1 rounded-full border border-line bg-surface p-1 sm:flex">
-          @for (t of themes; track t.mode) {
-            <button (click)="theme.set(t.mode)" [title]="t.title"
-                    class="grid h-7 w-7 place-items-center rounded-full text-sm transition-all"
-                    [class]="theme.mode() === t.mode ? 'bg-primary text-white shadow' : 'text-ink-soft hover:text-ink'">
-              {{ t.icon }}
-            </button>
-          }
-        </div>
-
-        <!-- user -->
-        <div class="relative">
-          <button (click)="userMenuOpen.set(!userMenuOpen())"
-                  class="flex items-center gap-2 rounded-full border border-line py-1 pl-1 pr-2.5 transition hover:border-primary">
-            <span class="grid h-7 w-7 place-items-center rounded-full bg-primary text-xs font-bold text-white">{{ initials() }}</span>
-            <span class="hidden text-sm font-medium text-ink sm:inline">{{ username() }}</span>
-            <span class="text-xs text-ink-soft">▾</span>
+    <!-- navbar — แผงกระจกลอย ติดบนจอตอนเลื่อน -->
+    <div class="sticky top-0 z-20 px-3 pt-3 sm:px-6 lg:px-8 print:hidden">
+      <header class="navbar flex h-14 items-center justify-between gap-3 rounded-[20px] px-2.5 sm:h-16 sm:px-4">
+        <div class="flex min-w-0 items-center gap-3">
+          <button class="grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink-soft transition hover:bg-primary-soft hover:text-ink lg:hidden"
+                  (click)="mobileOpen.set(true)" title="เมนู">
+            <app-icon name="menu" [size]="20" />
           </button>
-          @if (userMenuOpen()) {
-            <div class="animate-in absolute right-0 mt-2 w-44 overflow-hidden rounded-xl border border-line bg-elevated shadow-[var(--shadow-pop)]"
-                 style="--tw-shadow: var(--shadow-pop)">
-              <div class="border-b border-line px-4 py-3">
-                <p class="text-xs text-ink-soft">เข้าสู่ระบบเป็น</p>
-                <p class="truncate text-sm font-semibold text-ink">{{ username() }}</p>
-              </div>
-              <div class="flex items-center justify-between gap-2 border-b border-line px-4 py-2.5 sm:hidden">
-                <span class="text-xs text-ink-soft">ธีม</span>
-                <div class="flex items-center gap-1 rounded-full border border-line bg-surface p-1">
-                  @for (t of themes; track t.mode) {
-                    <button (click)="theme.set(t.mode)" [title]="t.title"
-                            class="grid h-7 w-7 place-items-center rounded-full text-sm transition-all"
-                            [class]="theme.mode() === t.mode ? 'bg-primary text-white shadow' : 'text-ink-soft hover:text-ink'">
-                      {{ t.icon }}
-                    </button>
-                  }
+          <span class="navbar__mark max-lg:hidden"></span>
+          <div class="min-w-0 leading-tight">
+            <p class="navbar__title truncate text-[15px] sm:text-lg">ระบบทำรายงานผู้เสียภาษี</p>
+            <p class="navbar__sub hidden sm:block">Taxpayer Report System</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <!-- theme switcher — บนมือถือย้ายไปอยู่ในเมนูผู้ใช้ ให้ชื่อระบบมีที่พอไม่โดนตัดเหลือ "ระบบ…" -->
+          <div class="seg max-sm:hidden" role="group" aria-label="ธีม">
+            @for (t of themes; track t.mode) {
+              <button (click)="theme.set(t.mode)" [title]="t.title" [attr.aria-pressed]="theme.mode() === t.mode"
+                      class="seg__item h-7 w-7" [class.seg__item--active]="theme.mode() === t.mode">
+                <app-icon [name]="t.icon" [size]="15" />
+              </button>
+            }
+          </div>
+
+          <!-- user -->
+          <div class="relative">
+            <button (click)="userMenuOpen.set(!userMenuOpen())"
+                    class="flex items-center gap-2 rounded-full border border-line bg-surface py-1 pl-1 pr-2 shadow-[var(--shadow-soft)] transition hover:border-primary sm:pr-3">
+              <span class="grid h-8 w-8 place-items-center rounded-full text-xs font-bold text-white" style="background: var(--grad-brand)">{{ initials() }}</span>
+              <span class="hidden text-left leading-tight sm:block">
+                <span class="block text-sm font-semibold text-ink">{{ username() }}</span>
+                <span class="block text-[11px] text-ink-soft">ผู้ใช้งาน</span>
+              </span>
+              <app-icon name="chevronDown" [size]="14" class="text-ink-soft" />
+            </button>
+            @if (userMenuOpen()) {
+              <div class="animate-in absolute right-0 mt-2 w-52 overflow-hidden rounded-2xl border border-line bg-elevated p-1.5 shadow-[var(--shadow-pop)]">
+                <div class="px-3 pb-2 pt-1.5">
+                  <p class="text-xs text-ink-soft">เข้าสู่ระบบเป็น</p>
+                  <p class="truncate text-sm font-semibold text-ink">{{ username() }}</p>
+                </div>
+                <div class="flex items-center justify-between gap-2 border-t border-line px-3 py-2.5 sm:hidden">
+                  <span class="text-xs text-ink-soft">ธีม</span>
+                  <div class="seg" role="group" aria-label="ธีม">
+                    @for (t of themes; track t.mode) {
+                      <button (click)="theme.set(t.mode)" [title]="t.title" [attr.aria-pressed]="theme.mode() === t.mode"
+                              class="seg__item h-7 w-7" [class.seg__item--active]="theme.mode() === t.mode">
+                        <app-icon [name]="t.icon" [size]="15" />
+                      </button>
+                    }
+                  </div>
+                </div>
+                <div class="border-t border-line pt-1.5">
+                  <a routerLink="/settings/account" (click)="userMenuOpen.set(false)"
+                     class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-ink transition hover:bg-primary-soft">
+                    <app-icon name="account" [size]="16" class="text-ink-soft" /> บัญชีผู้ใช้
+                  </a>
+                  <button (click)="logout()" class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-ink transition hover:bg-primary-soft">
+                    <app-icon name="logout" [size]="16" class="text-ink-soft" /> ออกจากระบบ
+                  </button>
                 </div>
               </div>
-              <a routerLink="/settings/account" (click)="userMenuOpen.set(false)"
-                 class="flex w-full items-center gap-2 px-4 py-2.5 text-sm text-ink transition hover:bg-primary-soft">
-                <span>⚙</span> บัญชีผู้ใช้
-              </a>
-              <button (click)="logout()" class="flex w-full items-center gap-2 border-t border-line px-4 py-2.5 text-sm text-ink transition hover:bg-primary-soft">
-                <span>⇥</span> ออกจากระบบ
-              </button>
-            </div>
-          }
+            }
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+    </div>
 
     <!-- page content -->
-    <main class="flex-1 px-4 py-6 sm:px-6 lg:px-8 print:!p-0">
+    <main class="flex-1 px-4 pb-8 pt-6 sm:px-6 lg:px-8 print:!p-0">
       <router-outlet />
     </main>
+
+    <!-- แถบท้ายจอประจำบริษัท — แผงลอยมุมโค้งคู่กับแถบบน · หน้าสั้นก็อยู่ล่างสุดเสมอ (main เป็น flex-1)
+         หน้าที่มีปุ่มลอย (.fab) บนมือถือ เว้นที่ใต้แถบเพิ่ม ดู .shell-foot ใน styles.scss -->
+    <div class="shell-foot px-3 pb-3 sm:px-6 sm:pb-4 lg:px-8 print:hidden">
+      <app-company-footer class="rounded-[20px]" [backToTop]="true" />
+    </div>
   </div>
 
   <app-toast-host />

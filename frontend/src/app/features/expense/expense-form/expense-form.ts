@@ -1,4 +1,5 @@
 import { Component, ElementRef, OnInit, computed, inject, input, signal, viewChild } from '@angular/core';
+import { Icon } from '../../../shared/icon/icon';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -38,7 +39,7 @@ function rememberProject(p: string): void {
  */
 @Component({
   selector: 'app-expense-form',
-  imports: [ReactiveFormsModule, Spinner, DatePicker, Combobox],
+  imports: [ReactiveFormsModule, Spinner, DatePicker, Combobox, Icon],
   templateUrl: './expense-form.html',
 })
 export class ExpenseForm implements OnInit {

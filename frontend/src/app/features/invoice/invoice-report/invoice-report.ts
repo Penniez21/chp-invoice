@@ -1,4 +1,5 @@
 import { Component, computed, inject, input, numberAttribute, signal } from '@angular/core';
+import { Icon } from '../../../shared/icon/icon';
 import { NgClass, NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { InvoiceResponse, InvoiceService } from '../invoice.service';
@@ -14,7 +15,7 @@ import { apiErrorMessage } from '../../../core/api-error';
 
 @Component({
   selector: 'app-invoice-report',
-  imports: [RouterLink, Stepper, Spinner, NgTemplateOutlet, NgClass],
+  imports: [RouterLink, Stepper, Spinner, NgTemplateOutlet, NgClass, Icon],
   templateUrl: './invoice-report.html',
   // block — ต้องวัดความกว้างของ host ได้ (ค่าเริ่มต้นของ custom element เป็น inline ซึ่ง clientWidth = 0)
   host: { class: 'block', '(document:keydown.escape)': 'closePreview()' },
@@ -54,8 +55,8 @@ export class InvoiceReport extends DocumentPage {
   readonly id = input(0, { transform: numberAttribute });
 
   protected readonly steps: Step[] = [
-    { label: 'กรอกข้อมูล', icon: '✎' },
-    { label: 'ตรวจสอบ & รายงาน', icon: '📄' },
+    { label: 'กรอกข้อมูล', icon: 'edit' },
+    { label: 'ตรวจสอบ & รายงาน', icon: 'doc' },
   ];
 
   /** บัญชีธนาคารที่เลือกไว้ใน "ตั้งค่า → บัญชีธนาคาร" (สูงสุด 3 บัญชี) */

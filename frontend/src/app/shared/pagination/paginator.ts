@@ -1,4 +1,4 @@
-import { Signal, computed, signal } from '@angular/core';
+import { Signal, computed, linkedSignal, signal } from '@angular/core';
 
 /** สถานะ + คำสั่งของการแบ่งหน้า ใช้ร่วมกับ <app-pagination [p]="pager" /> */
 export interface Paginator<T> {
@@ -31,11 +31,16 @@ export interface Paginator<T> {
  */
 export function createPaginator<T>(
   source: Signal<T[]>,
-  options: { pageSize?: number; pageSizeOptions?: number[] } = {}
+  options: {
+    pageSize?: number;
+    pageSizeOptions?: number[];
+    /** ค่านี้เปลี่ยนเมื่อไร กลับไปหน้า 1 — ใช้กับตัวกรองที่คนเรียกเป็นเจ้าของ (เรียก reset() เองไม่ได้) */
+    resetOn?: Signal<unknown>;
+  } = {}
 ): Paginator<T> {
   const pageSizeOptions = options.pageSizeOptions ?? [10, 20, 50, 100];
   const pageSize = signal(options.pageSize ?? pageSizeOptions[0]);
-  const page = signal(1);
+  const page = options.resetOn ? linkedSignal({ source: options.resetOn, computation: () => 1 }) : signal(1);
 
   const total = computed(() => source().length);
   const totalPages = computed(() => Math.max(1, Math.ceil(total() / pageSize())));

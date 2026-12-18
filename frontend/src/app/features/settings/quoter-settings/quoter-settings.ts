@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { Icon } from '../../../shared/icon/icon';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Spinner } from '../../../shared/spinner/spinner';
 import { AddressPicker } from '../../../shared/address/address-picker';
@@ -15,7 +16,7 @@ import { DEFAULT_NUMBERING, NUMBER_PREFIX_PATTERN, numberPreview } from '../../.
 
 @Component({
   selector: 'app-quoter-settings',
-  imports: [ReactiveFormsModule, Spinner, AddressPicker, DigitsOnly, Pagination, LogoPicker],
+  imports: [ReactiveFormsModule, Spinner, AddressPicker, DigitsOnly, Pagination, LogoPicker, Icon],
   templateUrl: './quoter-settings.html',
 })
 export class QuoterSettings {

@@ -1,4 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
+import { Icon } from '../../../shared/icon/icon';
 import { RouterLink } from '@angular/router';
 import { ReceiptResponse, ReceiptService } from '../receipt.service';
 import { ReceiptTable } from '../receipt-table/receipt-table';
@@ -6,7 +7,7 @@ import { ReceiptTable } from '../receipt-table/receipt-table';
 /** หน้า "ใบเสร็จรับเงิน → รายการใบเสร็จรับเงิน" */
 @Component({
   selector: 'app-receipt-list',
-  imports: [RouterLink, ReceiptTable],
+  imports: [RouterLink, ReceiptTable, Icon],
   template: `
     <div class="mx-auto max-w-6xl">
       <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
@@ -14,7 +15,7 @@ import { ReceiptTable } from '../receipt-table/receipt-table';
           <h1 class="page-head__title">รายการใบเสร็จรับเงิน</h1>
           <p class="page-head__sub">ค้นหา ดูรายงาน แก้ไข หรือลบใบเสร็จรับเงินที่บันทึกไว้</p>
         </div>
-        <a routerLink="/receipts/new" class="btn btn--primary">＋ สร้างใบเสร็จรับเงิน</a>
+        <a routerLink="/receipts/new" class="btn btn--primary"><app-icon name="plus" [size]="16" [stroke]="2.2" /> สร้างใบเสร็จรับเงิน</a>
       </div>
 
       <section class="card animate-in overflow-visible">

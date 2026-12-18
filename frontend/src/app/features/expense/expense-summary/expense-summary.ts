@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { Icon } from '../../../shared/icon/icon';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Expense, ExpenseService, ExpenseSummary, SummaryGroup } from '../expense.service';
 import { Spinner } from '../../../shared/spinner/spinner';
@@ -20,7 +21,7 @@ interface DayGroup {
  */
 @Component({
   selector: 'app-expense-summary',
-  imports: [RouterLink, Spinner, Combobox],
+  imports: [RouterLink, Spinner, Combobox, Icon],
   templateUrl: './expense-summary.html',
 })
 export class ExpenseSummaryPage {

@@ -22,5 +22,5 @@
 
   --font-sans: "Sarabun", "Noto Sans Thai", ui-sans-serif, system-ui, sans-serif;
 
-  --radius-card: 16px;
+  --radius-card: 22px;             /* มุมโค้งใหญ่ นุ่ม แบบแดชบอร์ดพรีเมียม */
 }

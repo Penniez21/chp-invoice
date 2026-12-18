@@ -4,14 +4,14 @@
       <h1 class="page-head__title">หนังสือรับรองการหักภาษี ณ ที่จ่าย</h1>
       <p class="page-head__sub">ค้นหา ดู/พิมพ์ แก้ไข หรือลบหนังสือรับรอง (50 ทวิ) ที่บันทึกไว้</p>
     </div>
-    <a routerLink="/wht/new" class="btn btn--primary">＋ กรอกแบบฟอร์ม</a>
+    <a routerLink="/wht/new" class="btn btn--primary"><app-icon name="plus" [size]="16" [stroke]="2.2" /> กรอกแบบฟอร์ม</a>
   </div>
 
   <section class="card animate-in overflow-visible">
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4">
       <h2 class="text-base font-semibold text-ink">ทั้งหมด {{ certs().length }} ฉบับ</h2>
       <div class="relative w-full sm:w-80">
-        <span class="pointer-events-none absolute inset-y-0 left-0 grid w-10 place-items-center text-ink-soft">🔍</span>
+        <span class="pointer-events-none absolute inset-y-0 left-0 grid w-10 place-items-center text-ink-soft"><app-icon name="search" [size]="18" /></span>
         <input [value]="query()" (input)="onQuery($any($event.target).value)"
                placeholder="ค้นหาชื่อ / เลขผู้เสียภาษี / เลขที่…" class="inp pl-10" />
       </div>
@@ -21,9 +21,9 @@
       <app-spinner label="กำลังโหลดรายการ…" />
     } @else if (filtered().length === 0) {
       <div class="flex flex-col items-center gap-3 py-16 text-center">
-        <span class="text-5xl opacity-40">📭</span>
+        <span class="grid h-16 w-16 place-items-center rounded-full bg-primary-soft text-primary-dark"><app-icon name="inbox" [size]="28" /></span>
         <p class="text-ink-soft">{{ query() ? 'ไม่พบหนังสือรับรองที่ค้นหา' : 'ยังไม่มีหนังสือรับรอง' }}</p>
-        @if (!query()) { <a routerLink="/wht/new" class="btn btn--primary">＋ กรอกฉบับแรก</a> }
+        @if (!query()) { <a routerLink="/wht/new" class="btn btn--primary"><app-icon name="plus" [size]="16" [stroke]="2.2" /> กรอกฉบับแรก</a> }
       </div>
     } @else {
       <!-- มือถือ: การ์ดทีละฉบับ -->
@@ -35,11 +35,11 @@
               <span class="text-xs text-ink-soft">{{ formatDate(c.issueDate) }}</span>
               <div class="-mr-1.5 ml-auto flex shrink-0 items-center">
                 <a [routerLink]="['/wht', c.id, 'report']" title="ดู/พิมพ์"
-                   class="grid h-8 w-8 place-items-center rounded-lg text-ink-soft transition hover:bg-primary-soft hover:text-primary-dark">📄</a>
+                   class="grid h-8 w-8 place-items-center rounded-full text-ink-soft transition hover:bg-primary-soft hover:text-primary-dark"><app-icon name="doc" [size]="17" /></a>
                 <a [routerLink]="['/wht', c.id, 'edit']" title="แก้ไข"
-                   class="grid h-8 w-8 place-items-center rounded-lg text-ink-soft transition hover:bg-primary-soft hover:text-primary-dark">✎</a>
+                   class="grid h-8 w-8 place-items-center rounded-full text-ink-soft transition hover:bg-primary-soft hover:text-primary-dark"><app-icon name="edit" [size]="17" /></a>
                 <button (click)="remove(c, $event)" title="ลบ" [disabled]="deletingId() === c.id"
-                        class="grid h-8 w-8 place-items-center rounded-lg text-ink-soft transition hover:bg-red-50 hover:text-red-600">🗑</button>
+                        class="grid h-8 w-8 place-items-center rounded-full text-ink-soft transition hover:bg-red-500/10 hover:text-red-600"><app-icon name="trash" [size]="17" /></button>
               </div>
             </div>
             <a [routerLink]="['/wht', c.id, 'report']" class="mt-1 flex items-baseline justify-between gap-3">
@@ -77,11 +77,11 @@
                 <td class="px-4 py-3">
                   <div class="flex items-center justify-center gap-1" (click)="$event.stopPropagation()">
                     <a [routerLink]="['/wht', c.id, 'report']" title="ดู/พิมพ์"
-                       class="grid h-8 w-8 place-items-center rounded-lg text-ink-soft transition hover:bg-primary-soft hover:text-primary-dark">📄</a>
+                       class="grid h-8 w-8 place-items-center rounded-full text-ink-soft transition hover:bg-primary-soft hover:text-primary-dark"><app-icon name="doc" [size]="17" /></a>
                     <a [routerLink]="['/wht', c.id, 'edit']" title="แก้ไข"
-                       class="grid h-8 w-8 place-items-center rounded-lg text-ink-soft transition hover:bg-primary-soft hover:text-primary-dark">✎</a>
+                       class="grid h-8 w-8 place-items-center rounded-full text-ink-soft transition hover:bg-primary-soft hover:text-primary-dark"><app-icon name="edit" [size]="17" /></a>
                     <button (click)="remove(c, $event)" title="ลบ" [disabled]="deletingId() === c.id"
-                            class="grid h-8 w-8 place-items-center rounded-lg text-ink-soft transition hover:bg-red-50 hover:text-red-600">🗑</button>
+                            class="grid h-8 w-8 place-items-center rounded-full text-ink-soft transition hover:bg-red-500/10 hover:text-red-600"><app-icon name="trash" [size]="17" /></button>
                   </div>
                 </td>
               </tr>

@@ -3,6 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 import { QuotationResponse, QuotationService } from '../quotation.service';
 import { Spinner } from '../../../shared/spinner/spinner';
 import { Pagination } from '../../../shared/pagination/pagination';
+import { Icon } from '../../../shared/icon/icon';
 import { createPaginator } from '../../../shared/pagination/paginator';
 import { ToastService } from '../../../shared/toast/toast.service';
 import { ConfirmService } from '../../../shared/confirm/confirm.service';
@@ -15,7 +16,7 @@ import { formatDateBE } from '../../../shared/date-format';
  */
 @Component({
   selector: 'app-quotation-table',
-  imports: [RouterLink, Spinner, Pagination],
+  imports: [RouterLink, Spinner, Pagination, Icon],
   templateUrl: './quotation-table.html',
 })
 export class QuotationTable {
@@ -26,6 +27,10 @@ export class QuotationTable {
 
   readonly quotations = input.required<QuotationResponse[]>();
   readonly loading = input(false);
+  /** ข้อความตอนไม่มีรายการ (ไม่ได้ค้นหา) — คนเรียกที่กรองรายการมาแล้วส่งมาแทนคำว่า "ยังไม่มี…" */
+  readonly emptyText = input<string>();
+  /** ตัวกรองที่คนเรียกใช้คัดรายการมา (เช่นผู้ออกบนแดชบอร์ด) — เปลี่ยนแล้วตารางกลับไปหน้า 1 */
+  readonly filterKey = input<unknown>();
   readonly deleted = output<number>();
 
   protected readonly deletingId = signal<number | null>(null);
@@ -45,7 +50,7 @@ export class QuotationTable {
     );
   });
 
-  protected readonly pager = createPaginator(this.filtered);
+  protected readonly pager = createPaginator(this.filtered, { resetOn: this.filterKey });
 
   protected readonly suggestions = computed(() => {
     const q = this.query().trim().toLowerCase();
