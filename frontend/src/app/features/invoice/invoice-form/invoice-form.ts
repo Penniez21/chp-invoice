@@ -155,12 +155,12 @@ export class InvoiceForm implements OnInit {
 
   /**
    * เติม "เลขที่ใบแจ้งหนี้" และ "หมายเลขสั่งซื้อ" เป็นเลขรันถัดไปของผู้ออกรายนี้ (แต่ละบริษัท/บุคคลรันเลขของตัวเอง)
-   * เปลี่ยนผู้ออกแล้วเติมเลขของรายใหม่ให้ — ไม่ทับเลขที่ผู้ใช้พิมพ์เอง/ค่าจาก draft และยังแก้เองได้
+   * เปลี่ยนผู้ออกแล้วเติมเลขของรายใหม่ให้ (รวมตอนกลับมาจาก draft) — ไม่ทับเลขที่ผู้ใช้พิมพ์เอง และยังแก้เองได้
    */
   private autoFillNumbers(): void {
     const c = this.form.controls;
     autoNumberByOwner({ name: c.issuerName, taxId: c.issuerTaxId }, { invoiceNo: c.invoiceNo, poNo: c.poNo },
-      (issuer) => this.invoiceService.nextNumbers(issuer));
+      (issuer) => this.invoiceService.nextNumbers(issuer), this.draftService.autoNumbers);
   }
 
   /** เลือกผู้ออกจาก dropdown → เติมข้อมูลลงฟอร์ม (ยังแก้ทับได้ตามปกติ) */

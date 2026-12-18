@@ -40,18 +40,39 @@ export function ownerParams(prefix: 'issuer' | 'seller', owner: NumberOwner): Ht
 }
 
 /**
+ * เลขที่ระบบเติมให้ล่าสุดของแต่ละช่อง — ค่าในช่องยังตรงกับเลขนี้แปลว่าผู้ใช้ยังไม่ได้แก้ เติมเลขใหม่ทับได้
+ * เก็บไว้ใน draft service (อยู่ตลอดการใช้งานแท็บ) ไม่ใช่ในฟอร์ม และล้างพร้อม draft:
+ * ออกจากฟอร์มแล้วกลับมา (draft เติมเลขเดิมกลับ) ระบบจึงยังรู้ว่าเลขนั้นระบบเติมให้ เปลี่ยนผู้ออกแล้วเลขเปลี่ยนตาม
+ * — ถ้าไม่จำไว้ เลขจาก draft จะถูกนับเป็นเลขที่ผู้ใช้พิมพ์เอง แล้วค้างเป็นเลขของผู้ออกรายก่อน/เลขรวมของทุกราย
+ */
+export class AutoFilledNumbers {
+  private values: Record<string, string> = {};
+
+  get(field: string): string | undefined {
+    return this.values[field];
+  }
+
+  set(field: string, value: string): void {
+    this.values[field] = value;
+  }
+
+  clear(): void {
+    this.values = {};
+  }
+}
+
+/**
  * เลขที่เอกสารรันแยกตามผู้ออก/ผู้เสนอราคา (backend: document/DocumentOwner)
  * ขอเลขถัดไปของเจ้าของเอกสารตอนเปิดฟอร์ม และทุกครั้งที่ชื่อ/เลขผู้เสียภาษีเปลี่ยน (หน่วง 400ms ไม่ยิงทุกตัวอักษร)
- * แล้วเติมเฉพาะช่องที่ยังว่าง หรือยังเป็นเลขที่ระบบเติมให้รอบก่อน — เลขที่ผู้ใช้พิมพ์เองหรือมาจาก draft ไม่ถูกทับ
+ * แล้วเติมเฉพาะช่องที่ยังว่าง หรือยังเป็นเลขที่ระบบเติมให้รอบก่อน (รวมเลขที่กลับมาจาก draft) — เลขที่ผู้ใช้พิมพ์เองไม่ถูกทับ
  * ใช้เฉพาะโหมดสร้างใหม่ (ใบที่บันทึกแล้วห้ามเปลี่ยนเลขเอง)
  */
 export function autoNumberByOwner<K extends string>(
   owner: { name: AbstractControl<string>; taxId: AbstractControl<string> },
   fields: Record<K, AbstractControl<string>>,
   fetch: (owner: NumberOwner) => Observable<Record<K, string>>,
+  filled: AutoFilledNumbers,
 ): Subscription {
-  /** เลขที่ระบบเติมให้ล่าสุดของแต่ละช่อง — ยังตรงกับค่าในช่องแปลว่าผู้ใช้ยังไม่ได้แก้ เติมเลขใหม่ทับได้ */
-  const filled: Partial<Record<K, string>> = {};
   const current = (): NumberOwner => ({
     name: (owner.name.value ?? '').trim(),
     taxId: (owner.taxId.value ?? '').replace(/\D/g, ''),
@@ -69,9 +90,9 @@ export function autoNumberByOwner<K extends string>(
       for (const key of Object.keys(fields) as K[]) {
         const control = fields[key];
         const value = (control.value ?? '').trim();
-        if (next[key] && (!value || value === filled[key])) {
+        if (next[key] && (!value || value === filled.get(key))) {
+          filled.set(key, next[key]);
           control.setValue(next[key]);
-          filled[key] = next[key];
         }
       }
     });

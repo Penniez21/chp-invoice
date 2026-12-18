@@ -172,12 +172,12 @@ export class ReceiptForm implements OnInit {
 
   /**
    * เติม "เลขที่ใบเสร็จรับเงิน" และ "หมายเลขสั่งซื้อ" เป็นเลขรันถัดไปของผู้ออกรายนี้ (แต่ละบริษัท/บุคคลรันเลขของตัวเอง)
-   * เปลี่ยนผู้ออกแล้วเติมเลขของรายใหม่ให้ — ไม่ทับเลขที่ผู้ใช้พิมพ์เอง/ค่าจาก draft และยังแก้เองได้
+   * เปลี่ยนผู้ออกแล้วเติมเลขของรายใหม่ให้ (รวมตอนกลับมาจาก draft) — ไม่ทับเลขที่ผู้ใช้พิมพ์เอง และยังแก้เองได้
    */
   private autoFillNumbers(): void {
     const c = this.form.controls;
     autoNumberByOwner({ name: c.issuerName, taxId: c.issuerTaxId }, { receiptNo: c.receiptNo, poNo: c.poNo },
-      (issuer) => this.receiptService.nextNumbers(issuer));
+      (issuer) => this.receiptService.nextNumbers(issuer), this.draftService.autoNumbers);
   }
 
   protected setVatMode(mode: VatMode): void {

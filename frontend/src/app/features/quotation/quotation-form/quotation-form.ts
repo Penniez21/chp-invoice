@@ -159,12 +159,12 @@ export class QuotationForm implements OnInit {
 
   /**
    * เติมเลขที่ใบเสนอราคาถัดไป (PSPO- + เลขรัน 3 หลัก) ของผู้เสนอราคารายนี้ — แต่ละรายรันเลขของตัวเอง
-   * เปลี่ยนผู้เสนอราคาแล้วเติมเลขของรายใหม่ให้ — ไม่ทับเลขที่ผู้ใช้พิมพ์เอง/ค่าจาก draft และยังแก้เองได้
+   * เปลี่ยนผู้เสนอราคาแล้วเติมเลขของรายใหม่ให้ (รวมตอนกลับมาจาก draft) — ไม่ทับเลขที่ผู้ใช้พิมพ์เอง และยังแก้เองได้
    */
   private autoFillNumber(): void {
     const c = this.form.controls;
     autoNumberByOwner({ name: c.sellerName, taxId: c.sellerTaxId }, { quotationNo: c.quotationNo },
-      (seller) => this.quotationService.nextNumber(seller));
+      (seller) => this.quotationService.nextNumber(seller), this.draftService.autoNumbers);
   }
 
   /** เลือกผู้เสนอราคาจาก dropdown → เติมข้อมูลลงฟอร์ม (ยังแก้ทับได้ตามปกติ) */

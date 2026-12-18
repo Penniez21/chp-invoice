@@ -1,4 +1,5 @@
 import { Injectable, signal } from '@angular/core';
+import { AutoFilledNumbers } from '../../shared/document/auto-number';
 
 /**
  * เก็บค่าฟอร์มใบแจ้งหนี้ไว้ชั่วคราว (ในหน่วยความจำ)
@@ -7,6 +8,9 @@ import { Injectable, signal } from '@angular/core';
 @Injectable({ providedIn: 'root' })
 export class InvoiceDraftService {
   private readonly _draft = signal<Record<string, unknown> | null>(null);
+
+  /** เลขที่ใบ/เลข PO ใน draft ที่ระบบเติมให้ — เปลี่ยนผู้ออกแล้วเติมเลขใหม่ทับได้ */
+  readonly autoNumbers = new AutoFilledNumbers();
 
   save(value: Record<string, unknown>): void {
     this._draft.set(value);
@@ -18,5 +22,6 @@ export class InvoiceDraftService {
 
   clear(): void {
     this._draft.set(null);
+    this.autoNumbers.clear();
   }
 }
